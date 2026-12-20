@@ -1,0 +1,86 @@
+pub mod commands;
+pub mod config;
+pub mod github;
+pub mod models;
+pub mod state;
+pub mod tray;
+
+use tauri::{Manager, WindowEvent};
+use tauri_plugin_autostart::MacosLauncher;
+use tracing_subscriber::EnvFilter;
+
+use crate::state::AppState;
+use crate::tray::poller::spawn_poller;
+use crate::tray::power::enable_efficiency_mode;
+use crate::tray::tray_icon::setup_tray;
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
+        )
+        .init();
+
+    enable_efficiency_mode();
+
+    tauri::Builder::default()
+        .plugin(tauri_plugin_positioner::init())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_autostart::init(
+            MacosLauncher::LaunchAgent,
+            Some(vec!["--silent"]),
+        ))
+        .setup(|app| {
+            #[cfg(target_os = "macos")]
+            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+
+            let app_data_dir = app
+                .path()
+                .app_config_dir()
+                .expect("Failed to resolve app config directory");
+
+            let app_state = AppState::new(app_data_dir);
+            app.manage(app_state);
+
+            setup_tray(app.handle())?;
+
+            if let Some(window) = app.get_webview_window("main") {
+                let win_handle = window.clone();
+                let app_handle = app.handle().clone();
+                window.on_window_event(move |event| match event {
+                    WindowEvent::Focused(false) => {
+                        let state = app_handle.state::<AppState>();
+                        if !state.is_pinned() {
+                            let _ = win_handle.hide();
+                        }
+                    }
+                    WindowEvent::CloseRequested { api, .. } => {
+                        api.prevent_close();
+                        let _ = win_handle.hide();
+                    }
+                    _ => {}
+                });
+            }
+
+            spawn_poller(app.handle().clone());
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::get_snapshot,
+            commands::refresh_now,
+            commands::get_settings,
+            commands::save_settings,
+            commands::save_token,
+            commands::has_token,
+            commands::test_connection,
+            commands::lookup_github_user,
+            commands::set_pinned,
+            commands::get_pinned,
+            commands::set_paused,
+            commands::hide_popover,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running PR Pulse");
+}

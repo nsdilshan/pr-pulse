@@ -1,0 +1,192 @@
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum ThemeMode {
+    System,
+    Dark,
+    Light,
+}
+
+impl Default for ThemeMode {
+    fn default() -> Self {
+        Self::Dark
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct TrackedUser {
+    pub login: String,
+    pub name: Option<String>,
+    pub avatar_url: String,
+    #[serde(default = "default_true")]
+    pub enabled: bool,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+fn default_graphql_url() -> String {
+    "https://api.github.com/graphql".to_string()
+}
+
+fn default_refresh_interval() -> u64 {
+    120
+}
+
+fn default_stale_days() -> u32 {
+    3
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppSettings {
+    #[serde(default = "default_graphql_url")]
+    pub graphql_url: String,
+    #[serde(default)]
+    pub tracked_users: Vec<TrackedUser>,
+    #[serde(default)]
+    pub scope_filters: Vec<String>,
+    #[serde(default = "default_true")]
+    pub hide_drafts: bool,
+    #[serde(default = "default_stale_days")]
+    pub stale_days: u32,
+    #[serde(default = "default_refresh_interval")]
+    pub refresh_interval_secs: u64,
+    #[serde(default = "default_true")]
+    pub notifications_enabled: bool,
+    #[serde(default = "default_true")]
+    pub launch_at_login: bool,
+    #[serde(default)]
+    pub lean_mode: bool,
+    #[serde(default)]
+    pub theme: ThemeMode,
+    #[serde(default)]
+    pub onboarding_dismissed: bool,
+}
+
+impl Default for AppSettings {
+    fn default() -> Self {
+        Self {
+            graphql_url: default_graphql_url(),
+            tracked_users: Vec::new(),
+            scope_filters: Vec::new(),
+            hide_drafts: true,
+            stale_days: default_stale_days(),
+            refresh_interval_secs: default_refresh_interval(),
+            notifications_enabled: true,
+            launch_at_login: true,
+            lean_mode: false,
+            theme: ThemeMode::Dark,
+            onboarding_dismissed: false,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum CheckState {
+    Success,
+    Failure,
+    Pending,
+    Unknown,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ReviewDecision {
+    Approved,
+    ChangesRequested,
+    ReviewRequired,
+    None,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ReviewerInfo {
+    pub login: String,
+    pub avatar_url: String,
+    /// approved | changes_requested | commented | pending
+    pub state: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum PrCategory {
+    Authored,
+    ReviewRequested,
+    Team,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PrItem {
+    pub id: String,
+    pub number: u64,
+    pub title: String,
+    pub url: String,
+    pub repo_full_name: String,
+    pub author_login: String,
+    pub author_avatar_url: String,
+    pub is_draft: bool,
+    pub created_at: String,
+    pub updated_at: String,
+    pub check_state: CheckState,
+    pub review_decision: ReviewDecision,
+    pub has_conflicts: bool,
+    pub comment_count: u32,
+    pub reviewers: Vec<ReviewerInfo>,
+    pub categories: Vec<PrCategory>,
+    pub needs_attention: bool,
+    pub attention_reason: Option<String>,
+    pub is_ready_to_merge: bool,
+    pub is_stale: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct PrSummary {
+    pub needs_attention: usize,
+    pub ready_to_merge: usize,
+    pub checks_passed: usize,
+    pub pending: usize,
+    pub team_open: usize,
+    pub my_open: usize,
+    pub to_review: usize,
+    pub total_unique: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct RateLimitInfo {
+    pub remaining: u32,
+    pub limit: u32,
+    pub reset_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct PrSnapshot {
+    pub viewer_login: Option<String>,
+    pub viewer_avatar_url: Option<String>,
+    pub prs: Vec<PrItem>,
+    pub summary: PrSummary,
+    pub rate_limit: Option<RateLimitInfo>,
+    pub updated_at: Option<String>,
+    pub error: Option<String>,
+    pub has_token: bool,
+    pub is_paused: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConnectionStatus {
+    pub ok: bool,
+    pub login: Option<String>,
+    pub name: Option<String>,
+    pub avatar_url: Option<String>,
+    pub rate_limit: Option<RateLimitInfo>,
+    pub error: Option<String>,
+}

@@ -1,0 +1,110 @@
+import { invoke } from '@tauri-apps/api/core';
+import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import { openUrl } from '@tauri-apps/plugin-opener';
+import type { AppSettings, ConnectionStatus, PrSnapshot, TrackedUser } from '@/types/pr';
+
+const isTauri = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+
+export const defaultSettings: AppSettings = {
+  graphqlUrl: 'https://api.github.com/graphql',
+  trackedUsers: [],
+  scopeFilters: [],
+  hideDrafts: true,
+  staleDays: 3,
+  refreshIntervalSecs: 120,
+  notificationsEnabled: true,
+  launchAtLogin: true,
+  leanMode: false,
+  theme: 'dark',
+  onboardingDismissed: false,
+};
+
+export const emptySnapshot: PrSnapshot = {
+  prs: [],
+  summary: {
+    needsAttention: 0,
+    readyToMerge: 0,
+    checksPassed: 0,
+    pending: 0,
+    teamOpen: 0,
+    myOpen: 0,
+    toReview: 0,
+    totalUnique: 0,
+  },
+  hasToken: false,
+  isPaused: false,
+};
+
+export const tauriApi = {
+  async getSnapshot(): Promise<PrSnapshot> {
+    if (!isTauri()) return emptySnapshot;
+    return invoke<PrSnapshot>('get_snapshot');
+  },
+
+  async refreshNow(): Promise<PrSnapshot> {
+    if (!isTauri()) return emptySnapshot;
+    return invoke<PrSnapshot>('refresh_now');
+  },
+
+  async getSettings(): Promise<AppSettings> {
+    if (!isTauri()) return defaultSettings;
+    return invoke<AppSettings>('get_settings');
+  },
+
+  async saveSettings(settings: AppSettings): Promise<AppSettings> {
+    if (!isTauri()) return settings;
+    return invoke<AppSettings>('save_settings', { settings });
+  },
+
+  async saveToken(token: string): Promise<boolean> {
+    if (!isTauri()) return token.trim().length > 0;
+    return invoke<boolean>('save_token', { token });
+  },
+
+  async testConnection(graphqlUrl: string, token?: string): Promise<ConnectionStatus> {
+    if (!isTauri()) {
+      return { ok: false, error: 'Run inside Tauri desktop shell to test GitHub connection.' };
+    }
+    return invoke<ConnectionStatus>('test_connection', { graphqlUrl, token: token || null });
+  },
+
+  async lookupGitHubUser(login: string): Promise<TrackedUser> {
+    if (!isTauri()) {
+      return { login, name: login, avatarUrl: '', enabled: true };
+    }
+    return invoke<TrackedUser>('lookup_github_user', { login });
+  },
+
+  async getPinned(): Promise<boolean> {
+    if (!isTauri()) return false;
+    return invoke<boolean>('get_pinned');
+  },
+
+  async setPinned(pinned: boolean): Promise<boolean> {
+    if (!isTauri()) return pinned;
+    return invoke<boolean>('set_pinned', { pinned });
+  },
+
+  async setPaused(paused: boolean): Promise<boolean> {
+    if (!isTauri()) return paused;
+    return invoke<boolean>('set_paused', { paused });
+  },
+
+  async hidePopover(): Promise<void> {
+    if (!isTauri()) return;
+    await invoke<void>('hide_popover');
+  },
+
+  async openExternal(url: string): Promise<void> {
+    if (!isTauri()) {
+      window.open(url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    await openUrl(url);
+  },
+
+  async onSnapshotUpdated(handler: (snapshot: PrSnapshot) => void): Promise<UnlistenFn> {
+    if (!isTauri()) return () => {};
+    return listen<PrSnapshot>('pr-data-updated', (event) => handler(event.payload));
+  },
+};
