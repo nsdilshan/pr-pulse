@@ -7,7 +7,8 @@ Built with **Tauri v2**, **Rust**, **React**, **TypeScript**, and **Tailwind CSS
 ## Highlights
 
 - **Lives in your system tray** — No taskbar window, no Alt+Tab clutter, instant flyout on click.
-- **Overview & Needs Attention** — 4-card health summary (`Needs Attention`, `Ready`, `Pending`, `Team Open`) + prioritized feed for failing checks, changes requested, merge conflicts, and review requests.
+- **Overview & Needs Attention** — 4-card health summary (`Needs Attention`, `Ready to Merge`, `Waiting Review`, `Team Open`) + prioritized feed for failing checks, changes requested, merge conflicts, and review requests.
+- **My PRs** — Filter your own PRs by `All`, `To Review`, `Failing`, `Ready`, or `Drafts`.
 - **Flexible Team Tracking** — Pick any GitHub usernames in Settings (no special org role required) to monitor teammates' open PRs, CI status, and stale PRs.
 - **Enterprise & Scope Filters** — Supports `github.com` and GitHub Enterprise Server (custom GraphQL URL), plus `org:` and `owner/repo` allowlists.
 - **Secure by Default** — Your Personal Access Token is stored in your OS credential store (Windows Credential Manager, macOS Keychain, Linux Secret Service).
@@ -15,14 +16,18 @@ Built with **Tauri v2**, **Rust**, **React**, **TypeScript**, and **Tailwind CSS
 
 ## Screenshots
 
-- `docs/screenshots/mockup-overview.png` — Overview & Needs Attention
-- `docs/screenshots/mockup-team.png` — Team / Tracked Users
-- `docs/screenshots/mockup-settings.png` — Settings
+**Overview & Needs Attention**
+
+![Overview & Needs Attention](docs/screenshots/overview.png)
+
+**Settings**
+
+![Settings](docs/screenshots/settings.png)
 
 ## Required GitHub PAT Scopes
 
 - **Classic PAT**: `repo` (or `public_repo` for public repositories only) + `read:user`.
-- **Fine-grained PAT**: Read-only access to **Pull requests**, **Commit statuses**, and **Metadata**.
+- **Fine-grained PAT**: Read-only access to **Pull requests**, **Commit statuses**, **Checks**, and **Metadata**.
 
 ## Local Development
 
@@ -47,7 +52,7 @@ npm run tauri build
 
 Installers are generated in `src-tauri/target/release/bundle/`:
 - **Windows**: `.exe` (NSIS) and `.msi` (with WebView2 bootstrapper)
-- **macOS**: Universal `.dmg`
+- **macOS**: `.dmg` (build on macOS; for a universal binary use `npm run tauri build -- --target universal-apple-darwin`)
 - **Linux**: `.AppImage`, `.deb`, and `.rpm`
 
 ## License
