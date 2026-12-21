@@ -79,6 +79,7 @@ pub fn run() {
             commands::has_token,
             commands::test_connection,
             commands::lookup_github_user,
+            commands::enable_auto_merge,
             commands::set_pinned,
             commands::get_pinned,
             commands::set_paused,

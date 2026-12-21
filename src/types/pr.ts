@@ -52,6 +52,8 @@ export interface PrItem {
   attentionReason?: string | null;
   isReadyToMerge: boolean;
   isStale: boolean;
+  autoMergeEnabled: boolean;
+  viewerCanEnableAutoMerge: boolean;
 }
 
 export interface PrSummary {

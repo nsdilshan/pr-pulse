@@ -1,8 +1,11 @@
+import { useState, type MouseEvent } from 'react';
 import {
   AlertCircle,
+  ArrowUpRight,
   CheckCircle2,
   Clock,
   GitMerge,
+  Loader2,
   MessageSquare,
   XCircle,
 } from 'lucide-react';
@@ -71,22 +74,68 @@ function StatusPill({ pr }: { pr: PrItem }) {
   );
 }
 
+function openPr(url: string) {
+  void tauriApi.openExternal(url);
+}
+
 export function PrCard({ pr }: PrCardProps) {
+  const [enabling, setEnabling] = useState(false);
+  const [autoMergeError, setAutoMergeError] = useState<string | null>(null);
+
+  const showEnableAutoMerge = !pr.autoMergeEnabled && pr.viewerCanEnableAutoMerge;
+
+  async function handleEnableAutoMerge(e: MouseEvent) {
+    e.stopPropagation();
+    e.preventDefault();
+    if (enabling) return;
+    setAutoMergeError(null);
+    setEnabling(true);
+    try {
+      await tauriApi.enableAutoMerge(pr.id);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      setAutoMergeError(message || 'Failed to enable auto-merge.');
+    } finally {
+      setEnabling(false);
+    }
+  }
+
   return (
-    <button
-      type="button"
-      onClick={() => void tauriApi.openExternal(pr.url)}
+    <article
+      role="link"
+      tabIndex={0}
+      onClick={() => openPr(pr.url)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openPr(pr.url);
+        }
+      }}
       className="group w-full text-left rounded-xl border border-slate-700/60 bg-slate-800/65 hover:bg-slate-800/95 hover:border-slate-600/80 px-3 py-2.5 transition-colors cursor-pointer"
     >
       <div className="flex items-start justify-between gap-2">
         <p className="text-[13px] font-semibold text-slate-100 leading-snug line-clamp-2 group-hover:text-sky-300 transition-colors">
           {pr.title}
         </p>
-        {pr.isStale && (
-          <span className="shrink-0 rounded bg-orange-500/20 px-1.5 py-0.5 text-[10px] font-medium text-orange-300">
-            Stale
-          </span>
-        )}
+        <div className="flex items-center gap-1 shrink-0">
+          {pr.isStale && (
+            <span className="rounded bg-orange-500/20 px-1.5 py-0.5 text-[10px] font-medium text-orange-300">
+              Stale
+            </span>
+          )}
+          <button
+            type="button"
+            title="Open on GitHub"
+            aria-label="Open on GitHub"
+            onClick={(e) => {
+              e.stopPropagation();
+              openPr(pr.url);
+            }}
+            className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-slate-700/80 bg-slate-900/50 text-slate-400 hover:text-sky-300 hover:border-slate-600 hover:bg-slate-900/80 transition-colors"
+          >
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
 
       <p className="mt-0.5 text-[11px] text-slate-400 truncate">
@@ -99,7 +148,7 @@ export function PrCard({ pr }: PrCardProps) {
       </p>
 
       <div className="mt-2 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-2 min-w-0 flex-wrap">
           <StatusPill pr={pr} />
 
           {pr.reviewers.length > 0 && (
@@ -137,11 +186,36 @@ export function PrCard({ pr }: PrCardProps) {
           )}
         </div>
 
-        <span className="inline-flex items-center gap-1 rounded-md border border-slate-700/80 bg-slate-900/50 px-1.5 py-0.5 text-[11px] text-slate-400">
-          <MessageSquare className="h-3 w-3" />
-          {pr.commentCount}
-        </span>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {showEnableAutoMerge && (
+            <button
+              type="button"
+              title="Enable auto-merge (squash)"
+              aria-label="Enable auto-merge"
+              disabled={enabling}
+              onClick={(e) => void handleEnableAutoMerge(e)}
+              className="inline-flex items-center gap-1 rounded-md border border-violet-500/40 bg-violet-500/15 px-1.5 py-0.5 text-[11px] font-medium text-violet-200 hover:bg-violet-500/25 hover:border-violet-400/50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+            >
+              {enabling ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <GitMerge className="h-3 w-3" />
+              )}
+              Auto-merge
+            </button>
+          )}
+          <span className="inline-flex items-center gap-1 rounded-md border border-slate-700/80 bg-slate-900/50 px-1.5 py-0.5 text-[11px] text-slate-400">
+            <MessageSquare className="h-3 w-3" />
+            {pr.commentCount}
+          </span>
+        </div>
       </div>
-    </button>
+
+      {autoMergeError && (
+        <p className="mt-1.5 text-[11px] text-rose-300 line-clamp-2" role="alert">
+          {autoMergeError}
+        </p>
+      )}
+    </article>
   );
 }

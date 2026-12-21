@@ -138,6 +138,10 @@ pub struct PrItem {
     pub attention_reason: Option<String>,
     pub is_ready_to_merge: bool,
     pub is_stale: bool,
+    #[serde(default)]
+    pub auto_merge_enabled: bool,
+    #[serde(default)]
+    pub viewer_can_enable_auto_merge: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

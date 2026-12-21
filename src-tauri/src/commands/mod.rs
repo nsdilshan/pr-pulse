@@ -1,4 +1,4 @@
-use tauri::{AppHandle, Manager, Runtime, State};
+use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 use tauri_plugin_autostart::ManagerExt;
 
 use crate::config::secrets;
@@ -121,6 +121,35 @@ pub async fn hide_popover<R: Runtime>(app: AppHandle<R>) -> Result<(), String> {
 pub async fn set_auto_hide_suppressed(suppressed: bool) -> Result<(), String> {
     crate::window_util::set_auto_hide_suppressed(suppressed);
     Ok(())
+}
+
+#[tauri::command]
+pub async fn enable_auto_merge<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, AppState>,
+    pr_id: String,
+) -> Result<PrSnapshot, String> {
+    let token = secrets::get_token()
+        .ok_or_else(|| "Save a Personal Access Token first to enable auto-merge.".to_string())?;
+    let graphql_url = state.settings.read().await.graphql_url.clone();
+
+    state
+        .github
+        .enable_auto_merge(&graphql_url, &token, &pr_id)
+        .await?;
+
+    let mut snap = state.snapshot.write().await;
+    if let Some(pr) = snap.prs.iter_mut().find(|p| p.id == pr_id) {
+        pr.auto_merge_enabled = true;
+        pr.viewer_can_enable_auto_merge = false;
+    }
+    snap.has_token = true;
+    snap.is_paused = state.is_paused();
+    let cloned = snap.clone();
+    drop(snap);
+
+    let _ = app.emit("pr-data-updated", &cloned);
+    Ok(cloned)
 }
 
 #[tauri::command]

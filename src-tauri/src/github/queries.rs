@@ -68,6 +68,11 @@ fragment PrFields on PullRequest {
   updatedAt
   mergeable
   reviewDecision
+  viewerCanEnableAutoMerge
+  autoMergeRequest {
+    enabledAt
+    mergeMethod
+  }
   repository {
     nameWithOwner
   }
@@ -106,6 +111,24 @@ fragment PrFields on PullRequest {
           login
           avatarUrl(size: 48)
         }
+      }
+    }
+  }
+}
+"#;
+
+pub const ENABLE_AUTO_MERGE_MUTATION: &str = r#"
+mutation EnablePullRequestAutoMerge($pullRequestId: ID!, $mergeMethod: PullRequestMergeMethod!) {
+  enablePullRequestAutoMerge(input: {
+    pullRequestId: $pullRequestId
+    mergeMethod: $mergeMethod
+  }) {
+    pullRequest {
+      id
+      viewerCanEnableAutoMerge
+      autoMergeRequest {
+        enabledAt
+        mergeMethod
       }
     }
   }

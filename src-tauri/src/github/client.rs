@@ -6,7 +6,8 @@ use std::time::Duration;
 
 use crate::github::mapper::{build_snapshot, RawRateLimit, RawSnapshotData};
 use crate::github::queries::{
-    build_search_queries, PR_SNAPSHOT_QUERY, USER_LOOKUP_QUERY, VIEWER_QUERY,
+    build_search_queries, ENABLE_AUTO_MERGE_MUTATION, PR_SNAPSHOT_QUERY, USER_LOOKUP_QUERY,
+    VIEWER_QUERY,
 };
 use crate::models::{AppSettings, ConnectionStatus, PrSnapshot, RateLimitInfo, TrackedUser};
 
@@ -242,6 +243,55 @@ impl GitHubClient {
         );
         snap.error = warning;
         Ok(snap)
+    }
+
+    /// Enables GitHub auto-merge with squash for the given pull request node id.
+    pub async fn enable_auto_merge(
+        &self,
+        graphql_url: &str,
+        token: &str,
+        pull_request_id: &str,
+    ) -> Result<(), String> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct EnableAutoMergeResponse {
+            enable_pull_request_auto_merge: Option<EnableAutoMergePayload>,
+        }
+
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct EnableAutoMergePayload {
+            pull_request: Option<EnableAutoMergePr>,
+        }
+
+        #[derive(Deserialize)]
+        struct EnableAutoMergePr {
+            id: Option<String>,
+        }
+
+        let (res, warning): (EnableAutoMergeResponse, Option<String>) = self
+            .post_graphql(
+                graphql_url,
+                token,
+                ENABLE_AUTO_MERGE_MUTATION,
+                json!({
+                    "pullRequestId": pull_request_id,
+                    "mergeMethod": "SQUASH",
+                }),
+            )
+            .await?;
+
+        let pr = res
+            .enable_pull_request_auto_merge
+            .and_then(|p| p.pull_request);
+
+        match pr.and_then(|p| p.id) {
+            Some(_) => Ok(()),
+            None => Err(warning.unwrap_or_else(|| {
+                "GitHub did not confirm auto-merge was enabled. Check repo settings and token scopes."
+                    .into()
+            })),
+        }
     }
 }
 

@@ -28,7 +28,8 @@ Built with **Tauri v2**, **Rust**, **React**, **TypeScript**, and **Tailwind CSS
 ## Required GitHub PAT Scopes
 
 - **Classic PAT**: `repo` (or `public_repo` for public repositories only) + `read:user`.
-- **Fine-grained PAT**: Read-only access to **Pull requests**, **Commit statuses**, **Checks**, and **Metadata**.
+- **Fine-grained PAT**: Read access to **Pull requests**, **Commit statuses**, **Checks**, and **Metadata**.
+- **Enable auto-merge** (optional): classic `repo` already covers writes; fine-grained tokens need **Read and write** on **Pull requests**. The target repo must also have auto-merge enabled in its settings.
 
 ## Local Development
 

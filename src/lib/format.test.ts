@@ -23,6 +23,8 @@ const basePr: PrItem = {
   attentionReason: null,
   isReadyToMerge: true,
   isStale: false,
+  autoMergeEnabled: false,
+  viewerCanEnableAutoMerge: false,
 };
 
 describe('format utilities', () => {

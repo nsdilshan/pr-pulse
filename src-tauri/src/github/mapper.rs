@@ -53,6 +53,8 @@ pub struct RawPrNode {
     pub updated_at: Option<String>,
     pub mergeable: Option<String>,
     pub review_decision: Option<String>,
+    pub viewer_can_enable_auto_merge: Option<bool>,
+    pub auto_merge_request: Option<RawAutoMergeRequest>,
     pub repository: Option<RawRepo>,
     pub author: Option<RawActor>,
     pub comments: Option<RawCount>,
@@ -60,6 +62,13 @@ pub struct RawPrNode {
     pub commits: Option<RawCommits>,
     pub latest_reviews: Option<RawReviews>,
     pub review_requests: Option<RawReviewRequests>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RawAutoMergeRequest {
+    pub enabled_at: Option<String>,
+    pub merge_method: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -292,6 +301,8 @@ fn map_node(node: RawPrNode, category: PrCategory, stale_cutoff: DateTime<Utc>) 
         && !has_conflicts
         && review_decision == ReviewDecision::Approved
         && (check_state == CheckState::Success || check_state == CheckState::Unknown);
+    let auto_merge_enabled = node.auto_merge_request.is_some();
+    let viewer_can_enable_auto_merge = node.viewer_can_enable_auto_merge.unwrap_or(false);
 
     Some(PrItem {
         id,
@@ -314,6 +325,8 @@ fn map_node(node: RawPrNode, category: PrCategory, stale_cutoff: DateTime<Utc>) 
         attention_reason,
         is_ready_to_merge,
         is_stale,
+        auto_merge_enabled,
+        viewer_can_enable_auto_merge,
     })
 }
 
@@ -452,6 +465,8 @@ mod tests {
             updated_at: Some("2026-12-20T09:00:00Z".into()),
             mergeable: Some("MERGEABLE".into()),
             review_decision: Some(decision.into()),
+            viewer_can_enable_auto_merge: Some(false),
+            auto_merge_request: None,
             repository: Some(RawRepo {
                 name_with_owner: Some("org/repo".into()),
             }),

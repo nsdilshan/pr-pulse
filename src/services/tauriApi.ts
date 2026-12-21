@@ -110,6 +110,13 @@ export const tauriApi = {
     await openUrl(url);
   },
 
+  async enableAutoMerge(prId: string): Promise<PrSnapshot> {
+    if (!isTauri()) {
+      throw new Error('Run inside Tauri desktop shell to enable auto-merge.');
+    }
+    return invoke<PrSnapshot>('enable_auto_merge', { prId });
+  },
+
   /** Opens a native Save dialog and writes shareable config JSON. Returns false if cancelled. */
   async exportConfig(settings: AppSettings): Promise<boolean> {
     if (!isTauri()) {
