@@ -17,13 +17,13 @@ Built with **Tauri v2**, **Rust**, **React**, **TypeScript**, and **Tailwind CSS
 
 ## Screenshots
 
-**Overview & Needs Attention**
+| Overview | My PRs |
+|:---:|:---:|
+| <img src="docs/screenshots/overview.png" alt="Overview" width="300" /> | <img src="docs/screenshots/my-prs.png" alt="My PRs" width="300" /> |
 
-![Overview & Needs Attention](docs/screenshots/overview.png)
-
-**Settings**
-
-![Settings](docs/screenshots/settings.png)
+| Settings | Share Config |
+|:---:|:---:|
+| <img src="docs/screenshots/settings.png" alt="Settings" width="300" /> | <img src="docs/screenshots/settings-share.png" alt="Share Config" width="300" /> |
 
 ## Required GitHub PAT Scopes
 
