@@ -209,7 +209,9 @@ pub async fn send_channel_message(
     if !settings.channel.enabled {
         return Ok(ChannelSendResult {
             ok: false,
-            error: Some("Communication channel is disabled in Settings → Integrations.".to_string()),
+            error: Some(
+                "Communication channel is disabled in Settings → Integrations.".to_string(),
+            ),
         });
     }
 

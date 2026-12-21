@@ -70,6 +70,8 @@ pub fn delete_channel_webhook() -> Result<(), String> {
     let e = channel_webhook_entry()?;
     match e.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(err) => Err(format!("Failed to delete channel webhook from OS keychain: {err}")),
+        Err(err) => Err(format!(
+            "Failed to delete channel webhook from OS keychain: {err}"
+        )),
     }
 }

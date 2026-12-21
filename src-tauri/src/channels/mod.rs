@@ -65,11 +65,7 @@ impl ChannelProvider for GenericWebhookProvider {
     }
 }
 
-pub fn build_payload(
-    provider: &ChannelProviderKind,
-    message: &str,
-    prs: &[ChannelPrRef],
-) -> Value {
+pub fn build_payload(provider: &ChannelProviderKind, message: &str, prs: &[ChannelPrRef]) -> Value {
     match provider {
         ChannelProviderKind::MsTeams => MsTeamsProvider.build_payload(message, prs),
         ChannelProviderKind::Slack => SlackProvider.build_payload(message, prs),
@@ -172,7 +168,10 @@ mod tests {
         // Message body only — no duplicated PR rows or action buttons.
         assert_eq!(content["body"].as_array().map(|a| a.len()), Some(1));
         assert!(content.get("actions").is_none());
-        assert_eq!(content["body"][0]["text"], "Please review\n- [acme/app #42: Fix](https://example.com)");
+        assert_eq!(
+            content["body"][0]["text"],
+            "Please review\n- [acme/app #42: Fix](https://example.com)"
+        );
     }
 
     #[test]

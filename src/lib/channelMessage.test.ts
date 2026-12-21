@@ -29,10 +29,10 @@ describe('renderChannelMessage', () => {
     expect(message).toContain('👋 PR Review Request');
     expect(message).toContain('The following PR(s) are ready for review:');
     expect(message).toContain(
-      '- [acme/app #42: Fix login bug](https://github.com/acme/app/pull/42)',
+      '- [acme/app #42](https://github.com/acme/app/pull/42): Fix login bug',
     );
     expect(message).toContain(
-      '- [acme/ui #7: Add dark mode](https://github.com/acme/ui/pull/7)',
+      '- [acme/ui #7](https://github.com/acme/ui/pull/7): Add dark mode',
     );
     expect(message).toContain('Thanks!');
   });
