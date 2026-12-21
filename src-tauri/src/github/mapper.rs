@@ -238,11 +238,7 @@ fn compute_attention(
     (false, None)
 }
 
-fn map_node(
-    node: RawPrNode,
-    category: PrCategory,
-    stale_cutoff: DateTime<Utc>,
-) -> Option<PrItem> {
+fn map_node(node: RawPrNode, category: PrCategory, stale_cutoff: DateTime<Utc>) -> Option<PrItem> {
     let id = node.id.clone()?;
     let number = node.number?;
     let title = node.title.clone()?;
@@ -461,8 +457,12 @@ mod tests {
                 login: Some("alice".into()),
                 avatar_url: Some("https://avatars.githubusercontent.com/u/1".into()),
             }),
-            comments: Some(RawCount { total_count: Some(2) }),
-            review_threads: Some(RawCount { total_count: Some(1) }),
+            comments: Some(RawCount {
+                total_count: Some(2),
+            }),
+            review_threads: Some(RawCount {
+                total_count: Some(1),
+            }),
             commits: Some(RawCommits {
                 nodes: vec![Some(RawCommitNode {
                     commit: Some(RawCommit {

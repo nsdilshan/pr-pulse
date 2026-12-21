@@ -60,15 +60,15 @@ pub async fn run_once<R: Runtime>(app: &AppHandle<R>) -> PrSnapshot {
                 for pr in next.prs.iter().filter(|p| p.needs_attention) {
                     let key = format!("{}:{:?}", pr.id, pr.attention_reason);
                     if !prev_attention_ids.contains(&key) {
-                        let reason = pr
-                            .attention_reason
-                            .as_deref()
-                            .unwrap_or("Needs attention");
+                        let reason = pr.attention_reason.as_deref().unwrap_or("Needs attention");
                         let _ = app
                             .notification()
                             .builder()
                             .title(format!("PR Pulse — {reason}"))
-                            .body(format!("{} (#{}) · {}", pr.title, pr.number, pr.repo_full_name))
+                            .body(format!(
+                                "{} (#{}) · {}",
+                                pr.title, pr.number, pr.repo_full_name
+                            ))
                             .show();
                     }
                 }
@@ -128,7 +128,12 @@ pub fn spawn_poller<R: Runtime>(app: AppHandle<R>) {
         loop {
             let (interval_secs, notify) = {
                 let state = app.state::<AppState>();
-                let base = state.settings.read().await.refresh_interval_secs.clamp(30, 3600);
+                let base = state
+                    .settings
+                    .read()
+                    .await
+                    .refresh_interval_secs
+                    .clamp(30, 3600);
                 let rate_low = state
                     .snapshot
                     .read()

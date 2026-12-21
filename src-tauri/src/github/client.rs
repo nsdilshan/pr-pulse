@@ -159,7 +159,8 @@ impl GitHubClient {
                         name: None,
                         avatar_url: None,
                         rate_limit,
-                        error: warning.or_else(|| Some("Could not resolve authenticated viewer.".into())),
+                        error: warning
+                            .or_else(|| Some("Could not resolve authenticated viewer.".into())),
                     }
                 }
             }

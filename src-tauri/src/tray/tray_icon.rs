@@ -13,7 +13,8 @@ pub const TRAY_ID: &str = "pr-pulse-tray";
 /// Renders a crisp 32x32 pull-request icon with an optional notification dot.
 pub fn render_tray_icon(needs_attention: usize, has_error: bool) -> Image<'static> {
     let size: u32 = 32;
-    let mut img: ImageBuffer<Rgba<u8>, Vec<u8>> = ImageBuffer::from_pixel(size, size, Rgba([0, 0, 0, 0]));
+    let mut img: ImageBuffer<Rgba<u8>, Vec<u8>> =
+        ImageBuffer::from_pixel(size, size, Rgba([0, 0, 0, 0]));
 
     let fg = Rgba([235, 240, 248, 255]);
 
@@ -53,7 +54,13 @@ pub fn render_tray_icon(needs_attention: usize, has_error: bool) -> Image<'stati
     Image::new_owned(raw, size, size)
 }
 
-fn draw_circle(img: &mut ImageBuffer<Rgba<u8>, Vec<u8>>, cx: i32, cy: i32, r: i32, color: Rgba<u8>) {
+fn draw_circle(
+    img: &mut ImageBuffer<Rgba<u8>, Vec<u8>>,
+    cx: i32,
+    cy: i32,
+    r: i32,
+    color: Rgba<u8>,
+) {
     let (w, h) = (img.width() as i32, img.height() as i32);
     for dy in -r..=r {
         for dx in -r..=r {
@@ -88,12 +95,10 @@ pub fn toggle_popover<R: Runtime>(app: &AppHandle<R>) {
                     let work_area = monitor.work_area();
                     let scale = monitor.scale_factor();
                     let margin = (12.0 * scale).round() as i32;
-                    let win_size = window
-                        .outer_size()
-                        .unwrap_or(tauri::PhysicalSize::new(
-                            (400.0 * scale).round() as u32,
-                            (580.0 * scale).round() as u32,
-                        ));
+                    let win_size = window.outer_size().unwrap_or(tauri::PhysicalSize::new(
+                        (400.0 * scale).round() as u32,
+                        (580.0 * scale).round() as u32,
+                    ));
 
                     let x = (work_area.position.x + work_area.size.width as i32
                         - win_size.width as i32

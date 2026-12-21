@@ -123,7 +123,10 @@ pub fn build_scope_qualifiers(settings: &AppSettings) -> String {
         if trimmed.is_empty() {
             continue;
         }
-        if trimmed.starts_with("org:") || trimmed.starts_with("repo:") || trimmed.starts_with("user:") {
+        if trimmed.starts_with("org:")
+            || trimmed.starts_with("repo:")
+            || trimmed.starts_with("user:")
+        {
             parts.push(trimmed.to_string());
         } else if trimmed.contains('/') {
             let repo_path: String = trimmed.split('/').take(2).collect::<Vec<_>>().join("/");
@@ -175,7 +178,11 @@ mod tests {
     #[test]
     fn builds_scoped_queries_with_org_and_repo() {
         let settings = AppSettings {
-            scope_filters: vec!["microsoft".into(), "acme/web-app".into(), "org:github".into()],
+            scope_filters: vec![
+                "microsoft".into(),
+                "acme/web-app".into(),
+                "org:github".into(),
+            ],
             hide_drafts: true,
             tracked_users: vec![
                 TrackedUser {
