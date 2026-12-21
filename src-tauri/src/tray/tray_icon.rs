@@ -72,7 +72,7 @@ pub fn toggle_popover<R: Runtime>(app: &AppHandle<R>) {
     if let Some(window) = app.get_webview_window("main") {
         let is_visible = window.is_visible().unwrap_or(false);
         if is_visible {
-            let _ = window.hide();
+            crate::window_util::hide_popover_window(&window);
         } else {
             #[cfg(target_os = "macos")]
             {
@@ -108,8 +108,7 @@ pub fn toggle_popover<R: Runtime>(app: &AppHandle<R>) {
                 }
             }
 
-            let _ = window.show();
-            let _ = window.set_focus();
+            crate::window_util::show_popover_window(&window);
         }
     }
 }

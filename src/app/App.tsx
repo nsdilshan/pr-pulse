@@ -41,7 +41,7 @@ export function App() {
   const githubBase = getGitHubWebBase(settings.graphqlUrl);
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden rounded-2xl border border-slate-700/70 bg-slate-900/95 text-slate-100 shadow-2xl backdrop-blur-xl">
+    <div className="flex h-full w-full flex-col overflow-hidden rounded-2xl border border-slate-700/70 bg-slate-900 text-slate-100 [filter:drop-shadow(0_18px_28px_rgb(0_0_0/0.45))]">
       {showSettings ? (
         <Suspense
           fallback={

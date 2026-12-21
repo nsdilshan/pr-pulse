@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ArrowLeft, CheckCircle2, Eye, EyeOff, Plus, X } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Download, Eye, EyeOff, Plus, Upload, X } from 'lucide-react';
+import { fromImportPayload } from '@/lib/configTransfer';
 import { tauriApi } from '@/services/tauriApi';
 import type { AppSettings, ConnectionStatus, ThemeMode } from '@/types/pr';
 
@@ -32,6 +33,9 @@ export default function SettingsView({ settings, hasToken, onSave, onClose }: Se
 
   const [newScope, setNewScope] = useState('');
   const [saving, setSaving] = useState(false);
+  const [transferStatus, setTransferStatus] = useState<string | null>(null);
+  const [transferError, setTransferError] = useState<string | null>(null);
+  const [transferring, setTransferring] = useState(false);
 
   async function handleTestConnection() {
     setTesting(true);
@@ -96,6 +100,39 @@ export default function SettingsView({ settings, hasToken, onSave, onClose }: Se
       onClose();
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleExport() {
+    setTransferError(null);
+    setTransferring(true);
+    try {
+      const saved = await tauriApi.exportConfig(draft);
+      if (saved) {
+        setTransferStatus('Config exported. Your Personal Access Token was not included.');
+      }
+    } catch (err) {
+      setTransferStatus(null);
+      setTransferError(String(err));
+    } finally {
+      setTransferring(false);
+    }
+  }
+
+  async function handleImport() {
+    setTransferError(null);
+    setTransferStatus(null);
+    setTransferring(true);
+    try {
+      const raw = await tauriApi.importConfig();
+      if (raw == null) return;
+      const next = fromImportPayload(raw, draft);
+      setDraft(next);
+      setTransferStatus('Config imported into this form. Save Changes to apply. Your PAT was kept.');
+    } catch (err) {
+      setTransferError(String(err));
+    } finally {
+      setTransferring(false);
     }
   }
 
@@ -356,6 +393,43 @@ export default function SettingsView({ settings, hasToken, onSave, onClose }: Se
               <option value="light">Light</option>
             </select>
           </div>
+        </section>
+
+        {/* Share Config */}
+        <section className="space-y-2">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            Share Config
+          </h3>
+          <p className="text-[11px] text-slate-400 leading-relaxed">
+            Exports exclude your Personal Access Token. Import replaces team settings in this form;
+            Save to apply.
+          </p>
+          <div className="flex gap-1.5">
+            <button
+              type="button"
+              disabled={transferring}
+              onClick={() => void handleExport()}
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 px-3 py-1.5 text-xs font-medium text-slate-200 cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export
+            </button>
+            <button
+              type="button"
+              disabled={transferring}
+              onClick={() => void handleImport()}
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 px-3 py-1.5 text-xs font-medium text-slate-200 cursor-pointer"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              Import
+            </button>
+          </div>
+          {transferStatus && (
+            <p className="text-[11px] text-emerald-400 leading-relaxed">{transferStatus}</p>
+          )}
+          {transferError && (
+            <p className="text-[11px] text-red-400 leading-relaxed">{transferError}</p>
+          )}
         </section>
       </div>
 

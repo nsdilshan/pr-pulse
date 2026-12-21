@@ -23,8 +23,8 @@
         "resizable": false,
         "alwaysOnTop": true,
         "transparent": true,
-        "shadow": true,
-        "focus": true
+        "shadow": false,
+        "focus": false
       }
     ],
     "security": {

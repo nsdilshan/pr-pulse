@@ -4,6 +4,7 @@ pub mod github;
 pub mod models;
 pub mod state;
 pub mod tray;
+pub mod window_util;
 
 use tauri::{Manager, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
@@ -13,6 +14,7 @@ use crate::state::AppState;
 use crate::tray::poller::spawn_poller;
 use crate::tray::power::enable_efficiency_mode;
 use crate::tray::tray_icon::setup_tray;
+use crate::window_util::{hide_popover_window, on_popover_focus_lost};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -28,6 +30,7 @@ pub fn run() {
         .plugin(tauri_plugin_positioner::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
             Some(vec!["--silent"]),
@@ -51,14 +54,14 @@ pub fn run() {
                 let app_handle = app.handle().clone();
                 window.on_window_event(move |event| match event {
                     WindowEvent::Focused(false) => {
-                        let state = app_handle.state::<AppState>();
-                        if !state.is_pinned() {
-                            let _ = win_handle.hide();
-                        }
+                        let app_handle = app_handle.clone();
+                        on_popover_focus_lost(win_handle.clone(), move || {
+                            app_handle.state::<AppState>().is_pinned()
+                        });
                     }
                     WindowEvent::CloseRequested { api, .. } => {
                         api.prevent_close();
-                        let _ = win_handle.hide();
+                        hide_popover_window(&win_handle);
                     }
                     _ => {}
                 });
@@ -80,6 +83,9 @@ pub fn run() {
             commands::get_pinned,
             commands::set_paused,
             commands::hide_popover,
+            commands::set_auto_hide_suppressed,
+            commands::write_config_export,
+            commands::read_config_import,
         ])
         .run(tauri::generate_context!())
         .expect("error while running PR Pulse");

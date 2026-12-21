@@ -112,7 +112,23 @@ pub async fn set_paused(state: State<'_, AppState>, paused: bool) -> Result<bool
 #[tauri::command]
 pub async fn hide_popover<R: Runtime>(app: AppHandle<R>) -> Result<(), String> {
     if let Some(window) = app.get_webview_window("main") {
-        let _ = window.hide();
+        crate::window_util::hide_popover_window(&window);
     }
     Ok(())
+}
+
+#[tauri::command]
+pub async fn set_auto_hide_suppressed(suppressed: bool) -> Result<(), String> {
+    crate::window_util::set_auto_hide_suppressed(suppressed);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn write_config_export(path: String, contents: String) -> Result<(), String> {
+    std::fs::write(&path, contents).map_err(|e| format!("Failed to write config: {e}"))
+}
+
+#[tauri::command]
+pub async fn read_config_import(path: String) -> Result<String, String> {
+    std::fs::read_to_string(&path).map_err(|e| format!("Failed to read config: {e}"))
 }

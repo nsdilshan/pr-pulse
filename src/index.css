@@ -9,6 +9,17 @@
     color-scheme: light;
   }
 
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    overflow: hidden;
+  }
+
   body {
     font-family:
       "Segoe UI Variable",
@@ -17,8 +28,11 @@
       BlinkMacSystemFont,
       Inter,
       sans-serif;
-    margin: 0;
-    padding: 0;
+  }
+
+  /* Clip to the popover radius so the transparent HWND can't show square corners. */
+  #root {
+    border-radius: var(--radius-2xl, 1rem);
   }
 }
 

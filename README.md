@@ -12,6 +12,7 @@ Built with **Tauri v2**, **Rust**, **React**, **TypeScript**, and **Tailwind CSS
 - **Flexible Team Tracking** — Pick any GitHub usernames in Settings (no special org role required) to monitor teammates' open PRs, CI status, and stale PRs.
 - **Enterprise & Scope Filters** — Supports `github.com` and GitHub Enterprise Server (custom GraphQL URL), plus `org:` and `owner/repo` allowlists.
 - **Secure by Default** — Your Personal Access Token is stored in your OS credential store (Windows Credential Manager, macOS Keychain, Linux Secret Service).
+- **Share Config** — Export/import Settings as JSON to sync tracked users, scopes, and preferences with teammates (PAT is never included).
 - **Resource-Conscious** — Single batched GraphQL query per cycle, rate-limit backoff, Windows Efficiency Mode, and tiny self-contained installers.
 
 ## Screenshots

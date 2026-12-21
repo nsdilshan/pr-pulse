@@ -1,6 +1,8 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import { open, save } from '@tauri-apps/plugin-dialog';
 import { openUrl } from '@tauri-apps/plugin-opener';
+import { CONFIG_EXPORT_FILENAME, toExportPayload } from '@/lib/configTransfer';
 import type { AppSettings, ConnectionStatus, PrSnapshot, TrackedUser } from '@/types/pr';
 
 const isTauri = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
@@ -95,6 +97,11 @@ export const tauriApi = {
     await invoke<void>('hide_popover');
   },
 
+  async setAutoHideSuppressed(suppressed: boolean): Promise<void> {
+    if (!isTauri()) return;
+    await invoke<void>('set_auto_hide_suppressed', { suppressed });
+  },
+
   async openExternal(url: string): Promise<void> {
     if (!isTauri()) {
       window.open(url, '_blank', 'noopener,noreferrer');
@@ -102,6 +109,60 @@ export const tauriApi = {
     }
     await openUrl(url);
   },
+
+  /** Opens a native Save dialog and writes shareable config JSON. Returns false if cancelled. */
+  async exportConfig(settings: AppSettings): Promise<boolean> {
+    if (!isTauri()) {
+      throw new Error('Run inside Tauri desktop shell to export config.');
+    }
+    await this.setAutoHideSuppressed(true);
+    try {
+      const path = await save({
+        title: 'Export PR Pulse Config',
+        defaultPath: CONFIG_EXPORT_FILENAME,
+        filters: [{ name: 'JSON', extensions: ['json'] }],
+      });
+      if (!path) return false;
+
+      const payload = toExportPayload(settings);
+      await invoke<void>('write_config_export', {
+        path,
+        contents: `${JSON.stringify(payload, null, 2)}\n`,
+      });
+      return true;
+    } finally {
+      await this.setAutoHideSuppressed(false);
+    }
+  },
+
+  /** Opens a native Open dialog and returns parsed JSON, or null if cancelled. */
+  async importConfig(): Promise<unknown | null> {
+    if (!isTauri()) {
+      throw new Error('Run inside Tauri desktop shell to import config.');
+    }
+    await this.setAutoHideSuppressed(true);
+    try {
+      const selected = await open({
+        title: 'Import PR Pulse Config',
+        multiple: false,
+        filters: [{ name: 'JSON', extensions: ['json'] }],
+      });
+      if (!selected) return null;
+
+      const path = Array.isArray(selected) ? selected[0] : selected;
+      if (!path) return null;
+
+      const text = await invoke<string>('read_config_import', { path });
+      try {
+        return JSON.parse(text) as unknown;
+      } catch {
+        throw new Error('Invalid config: file is not valid JSON.');
+      }
+    } finally {
+      await this.setAutoHideSuppressed(false);
+    }
+  },
+
 
   async onSnapshotUpdated(handler: (snapshot: PrSnapshot) => void): Promise<UnlistenFn> {
     if (!isTauri()) return () => {};
