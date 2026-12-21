@@ -1,5 +1,27 @@
 export type ThemeMode = 'system' | 'dark' | 'light';
 
+export type ChannelProviderKind = 'ms_teams' | 'slack' | 'discord' | 'generic';
+
+export interface ChannelSettings {
+  provider: ChannelProviderKind;
+  channelName: string;
+  messageTemplate: string;
+  enabled: boolean;
+}
+
+export interface ChannelPrRef {
+  title: string;
+  number: number;
+  repoFullName: string;
+  url: string;
+  authorLogin: string;
+}
+
+export interface ChannelSendResult {
+  ok: boolean;
+  error?: string | null;
+}
+
 export interface TrackedUser {
   login: string;
   name?: string | null;
@@ -19,6 +41,7 @@ export interface AppSettings {
   leanMode: boolean;
   theme: ThemeMode;
   onboardingDismissed: boolean;
+  channel: ChannelSettings;
 }
 
 export type CheckState = 'success' | 'failure' | 'pending' | 'unknown';

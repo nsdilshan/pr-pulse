@@ -5,6 +5,7 @@ import {
   toExportPayload,
   toShareableSettings,
 } from './configTransfer';
+import { DEFAULT_MESSAGE_TEMPLATE } from './channelMessage';
 import type { AppSettings } from '@/types/pr';
 
 const baseSettings: AppSettings = {
@@ -26,6 +27,12 @@ const baseSettings: AppSettings = {
   leanMode: false,
   theme: 'dark',
   onboardingDismissed: true,
+  channel: {
+    provider: 'ms_teams',
+    channelName: '#reviews',
+    messageTemplate: DEFAULT_MESSAGE_TEMPLATE,
+    enabled: true,
+  },
 };
 
 describe('configTransfer', () => {

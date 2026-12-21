@@ -2,8 +2,17 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { openUrl } from '@tauri-apps/plugin-opener';
+import { DEFAULT_MESSAGE_TEMPLATE } from '@/lib/channelMessage';
 import { CONFIG_EXPORT_FILENAME, toExportPayload } from '@/lib/configTransfer';
-import type { AppSettings, ConnectionStatus, PrSnapshot, TrackedUser } from '@/types/pr';
+import type {
+  AppSettings,
+  ChannelPrRef,
+  ChannelProviderKind,
+  ChannelSendResult,
+  ConnectionStatus,
+  PrSnapshot,
+  TrackedUser,
+} from '@/types/pr';
 
 const isTauri = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
@@ -19,6 +28,12 @@ export const defaultSettings: AppSettings = {
   leanMode: false,
   theme: 'dark',
   onboardingDismissed: false,
+  channel: {
+    provider: 'ms_teams',
+    channelName: '',
+    messageTemplate: DEFAULT_MESSAGE_TEMPLATE,
+    enabled: false,
+  },
 };
 
 export const emptySnapshot: PrSnapshot = {
@@ -170,6 +185,35 @@ export const tauriApi = {
     }
   },
 
+  async saveChannelWebhook(url: string): Promise<boolean> {
+    if (!isTauri()) return url.trim().length > 0;
+    return invoke<boolean>('save_channel_webhook', { url });
+  },
+
+  async hasChannelWebhook(): Promise<boolean> {
+    if (!isTauri()) return false;
+    return invoke<boolean>('has_channel_webhook');
+  },
+
+  async testChannelConnection(
+    provider: ChannelProviderKind,
+    webhookUrl?: string,
+  ): Promise<ChannelSendResult> {
+    if (!isTauri()) {
+      return { ok: false, error: 'Run inside Tauri desktop shell to test the channel.' };
+    }
+    return invoke<ChannelSendResult>('test_channel_connection', {
+      provider,
+      webhookUrl: webhookUrl || null,
+    });
+  },
+
+  async sendChannelMessage(message: string, prs: ChannelPrRef[]): Promise<ChannelSendResult> {
+    if (!isTauri()) {
+      return { ok: false, error: 'Run inside Tauri desktop shell to send channel messages.' };
+    }
+    return invoke<ChannelSendResult>('send_channel_message', { message, prs });
+  },
 
   async onSnapshotUpdated(handler: (snapshot: PrSnapshot) => void): Promise<UnlistenFn> {
     if (!isTauri()) return () => {};

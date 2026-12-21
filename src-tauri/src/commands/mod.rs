@@ -1,9 +1,13 @@
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 use tauri_plugin_autostart::ManagerExt;
 
+use crate::channels;
 use crate::config::secrets;
 use crate::config::settings::save_settings as persist_settings;
-use crate::models::{AppSettings, ConnectionStatus, PrSnapshot, TrackedUser};
+use crate::models::{
+    AppSettings, ChannelPrRef, ChannelProviderKind, ChannelSendResult, ConnectionStatus,
+    PrSnapshot, TrackedUser,
+};
 use crate::state::AppState;
 use crate::tray::poller::run_once;
 
@@ -160,4 +164,66 @@ pub async fn write_config_export(path: String, contents: String) -> Result<(), S
 #[tauri::command]
 pub async fn read_config_import(path: String) -> Result<String, String> {
     std::fs::read_to_string(&path).map_err(|e| format!("Failed to read config: {e}"))
+}
+
+#[tauri::command]
+pub async fn save_channel_webhook(url: String) -> Result<bool, String> {
+    secrets::save_channel_webhook(&url)?;
+    Ok(secrets::has_channel_webhook())
+}
+
+#[tauri::command]
+pub async fn has_channel_webhook() -> Result<bool, String> {
+    Ok(secrets::has_channel_webhook())
+}
+
+#[tauri::command]
+pub async fn test_channel_connection(
+    state: State<'_, AppState>,
+    provider: ChannelProviderKind,
+    webhook_url: Option<String>,
+) -> Result<ChannelSendResult, String> {
+    let resolved = webhook_url
+        .filter(|u| !u.trim().is_empty())
+        .or_else(secrets::get_channel_webhook)
+        .ok_or_else(|| "No webhook URL provided. Save one in Integrations first.".to_string())?;
+
+    let channel_name = state.settings.read().await.channel.channel_name.clone();
+    let label = if channel_name.trim().is_empty() {
+        "your channel".to_string()
+    } else {
+        channel_name
+    };
+    let message = format!("PR Pulse test message — channel connection looks good ({label}).");
+
+    Ok(channels::post_webhook(&provider, &resolved, &message, &[]).await)
+}
+
+#[tauri::command]
+pub async fn send_channel_message(
+    state: State<'_, AppState>,
+    message: String,
+    prs: Vec<ChannelPrRef>,
+) -> Result<ChannelSendResult, String> {
+    let settings = state.settings.read().await.clone();
+    if !settings.channel.enabled {
+        return Ok(ChannelSendResult {
+            ok: false,
+            error: Some("Communication channel is disabled in Settings → Integrations.".to_string()),
+        });
+    }
+
+    let webhook = secrets::get_channel_webhook().ok_or_else(|| {
+        "No webhook URL saved. Configure one in Settings → Integrations.".to_string()
+    })?;
+
+    let trimmed = message.trim();
+    if trimmed.is_empty() {
+        return Ok(ChannelSendResult {
+            ok: false,
+            error: Some("Message cannot be empty.".to_string()),
+        });
+    }
+
+    Ok(channels::post_webhook(&settings.channel.provider, &webhook, trimmed, &prs).await)
 }

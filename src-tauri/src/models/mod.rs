@@ -35,6 +35,74 @@ fn default_stale_days() -> u32 {
     3
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum ChannelProviderKind {
+    #[default]
+    MsTeams,
+    Slack,
+    Discord,
+    Generic,
+}
+
+pub fn default_message_template() -> String {
+    [
+        "👋 PR Review Request",
+        "",
+        "Hi team,",
+        "",
+        "The following PR(s) are ready for review:",
+        "",
+        "{{pr_list}}",
+        "",
+        "Please take a look when you get a chance and share your feedback.",
+        "",
+        "Thanks!",
+    ]
+    .join("\n")
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChannelSettings {
+    #[serde(default)]
+    pub provider: ChannelProviderKind,
+    #[serde(default)]
+    pub channel_name: String,
+    #[serde(default = "default_message_template")]
+    pub message_template: String,
+    #[serde(default)]
+    pub enabled: bool,
+}
+
+impl Default for ChannelSettings {
+    fn default() -> Self {
+        Self {
+            provider: ChannelProviderKind::MsTeams,
+            channel_name: String::new(),
+            message_template: default_message_template(),
+            enabled: false,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChannelPrRef {
+    pub title: String,
+    pub number: u64,
+    pub repo_full_name: String,
+    pub url: String,
+    pub author_login: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChannelSendResult {
+    pub ok: bool,
+    pub error: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppSettings {
@@ -60,6 +128,8 @@ pub struct AppSettings {
     pub theme: ThemeMode,
     #[serde(default)]
     pub onboarding_dismissed: bool,
+    #[serde(default)]
+    pub channel: ChannelSettings,
 }
 
 impl Default for AppSettings {
@@ -76,6 +146,7 @@ impl Default for AppSettings {
             lean_mode: false,
             theme: ThemeMode::Dark,
             onboarding_dismissed: false,
+            channel: ChannelSettings::default(),
         }
     }
 }
