@@ -244,3 +244,9 @@ impl GitHubClient {
         Ok(snap)
     }
 }
+
+impl Default for GitHubClient {
+    fn default() -> Self {
+        Self::new()
+    }
+}

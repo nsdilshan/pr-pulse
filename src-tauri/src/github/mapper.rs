@@ -388,8 +388,10 @@ pub fn build_snapshot(
     });
     prs.truncate(MAX_STORED_PRS);
 
-    let mut summary = PrSummary::default();
-    summary.total_unique = prs.len();
+    let mut summary = PrSummary {
+        total_unique: prs.len(),
+        ..Default::default()
+    };
     for pr in &prs {
         if pr.needs_attention {
             summary.needs_attention += 1;

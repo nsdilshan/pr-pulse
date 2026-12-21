@@ -1,20 +1,20 @@
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::models::{AppSettings, PrSnapshot};
 
 const SETTINGS_FILE: &str = "settings.json";
 const CACHE_FILE: &str = "snapshot-cache.json";
 
-pub fn config_dir(app_data_dir: &PathBuf) -> Result<PathBuf, String> {
+pub fn config_dir(app_data_dir: &Path) -> Result<PathBuf, String> {
     if !app_data_dir.exists() {
         fs::create_dir_all(app_data_dir)
             .map_err(|e| format!("Failed to create app config directory: {e}"))?;
     }
-    Ok(app_data_dir.clone())
+    Ok(app_data_dir.to_path_buf())
 }
 
-pub fn load_settings(app_data_dir: &PathBuf) -> AppSettings {
+pub fn load_settings(app_data_dir: &Path) -> AppSettings {
     let path = app_data_dir.join(SETTINGS_FILE);
     match fs::read_to_string(&path) {
         Ok(raw) => serde_json::from_str(&raw).unwrap_or_default(),
@@ -22,7 +22,7 @@ pub fn load_settings(app_data_dir: &PathBuf) -> AppSettings {
     }
 }
 
-pub fn save_settings(app_data_dir: &PathBuf, settings: &AppSettings) -> Result<(), String> {
+pub fn save_settings(app_data_dir: &Path, settings: &AppSettings) -> Result<(), String> {
     let dir = config_dir(app_data_dir)?;
     let path = dir.join(SETTINGS_FILE);
     let json = serde_json::to_string_pretty(settings)
@@ -30,13 +30,13 @@ pub fn save_settings(app_data_dir: &PathBuf, settings: &AppSettings) -> Result<(
     fs::write(&path, json).map_err(|e| format!("Failed to write settings: {e}"))
 }
 
-pub fn load_cached_snapshot(app_data_dir: &PathBuf) -> Option<PrSnapshot> {
+pub fn load_cached_snapshot(app_data_dir: &Path) -> Option<PrSnapshot> {
     let path = app_data_dir.join(CACHE_FILE);
     let raw = fs::read_to_string(&path).ok()?;
     serde_json::from_str(&raw).ok()
 }
 
-pub fn save_cached_snapshot(app_data_dir: &PathBuf, snapshot: &PrSnapshot) -> Result<(), String> {
+pub fn save_cached_snapshot(app_data_dir: &Path, snapshot: &PrSnapshot) -> Result<(), String> {
     let dir = config_dir(app_data_dir)?;
     let path = dir.join(CACHE_FILE);
     let json = serde_json::to_string(snapshot)
