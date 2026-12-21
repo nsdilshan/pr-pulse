@@ -1,11 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { SelectionActionBar } from '@/features/channels/SelectionActionBar';
+import { SendMessageModal } from '@/features/channels/SendMessageModal';
 import { filterMyPrs } from '@/lib/format';
+import { tauriApi } from '@/services/tauriApi';
 import { PrCard } from './PrCard';
-import type { PrItem } from '@/types/pr';
+import type { AppSettings, PrItem } from '@/types/pr';
 
 interface MyPrsTabProps {
   prs: PrItem[];
+  settings: AppSettings;
   hideDrafts?: boolean;
+  senderLogin?: string | null;
+  onOpenIntegrations: () => void;
 }
 
 type MyFilter = 'all' | 'failing' | 'ready' | 'to-review' | 'drafts';
@@ -18,16 +24,69 @@ const FILTERS: { id: MyFilter; label: string }[] = [
   { id: 'drafts', label: 'Drafts' },
 ];
 
-export function MyPrsTab({ prs, hideDrafts = false }: MyPrsTabProps) {
+export function MyPrsTab({
+  prs,
+  settings,
+  hideDrafts = false,
+  senderLogin,
+  onOpenIntegrations,
+}: MyPrsTabProps) {
   const [filter, setFilter] = useState<MyFilter>('all');
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [showSendModal, setShowSendModal] = useState(false);
+  const [hasWebhook, setHasWebhook] = useState(false);
+
   const activeFilter = hideDrafts && filter === 'drafts' ? 'all' : filter;
   const visiblePrs = hideDrafts ? prs.filter((pr) => !pr.isDraft) : prs;
   const availableFilters = hideDrafts ? FILTERS.filter((f) => f.id !== 'drafts') : FILTERS;
   const myAuthored = filterMyPrs(visiblePrs, activeFilter);
   const myReviews = visiblePrs.filter((pr) => pr.categories.includes('review_requested'));
 
+  const selectablePrs = useMemo(() => {
+    if (activeFilter === 'all') {
+      const byId = new Map<string, PrItem>();
+      for (const pr of [...myAuthored, ...myReviews]) {
+        byId.set(pr.id, pr);
+      }
+      return [...byId.values()];
+    }
+    return myAuthored;
+  }, [activeFilter, myAuthored, myReviews]);
+
+  useEffect(() => {
+    void tauriApi.hasChannelWebhook().then(setHasWebhook);
+  }, [settings.channel]);
+
+  useEffect(() => {
+    const visibleIds = new Set(selectablePrs.map((pr) => pr.id));
+    setSelectedIds((prev) => {
+      const next = new Set([...prev].filter((id) => visibleIds.has(id)));
+      return next.size === prev.size ? prev : next;
+    });
+  }, [selectablePrs]);
+
+  function toggleSelect(prId: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(prId)) next.delete(prId);
+      else next.add(prId);
+      return next;
+    });
+  }
+
+  const selectedPrs = selectablePrs.filter((pr) => selectedIds.has(pr.id));
+
   return (
     <div className="space-y-2.5">
+      <SelectionActionBar
+        count={selectedIds.size}
+        settings={settings}
+        channelConfigured={hasWebhook}
+        onClear={() => setSelectedIds(new Set())}
+        onSend={() => setShowSendModal(true)}
+        onConfigure={onOpenIntegrations}
+      />
+
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
         {availableFilters.map((f) => (
           <button
@@ -62,7 +121,13 @@ export function MyPrsTab({ prs, hideDrafts = false }: MyPrsTabProps) {
             ) : (
               <div className="space-y-2">
                 {myAuthored.map((pr) => (
-                  <PrCard key={pr.id} pr={pr} />
+                  <PrCard
+                    key={pr.id}
+                    pr={pr}
+                    selectable
+                    selected={selectedIds.has(pr.id)}
+                    onToggleSelect={toggleSelect}
+                  />
                 ))}
               </div>
             )}
@@ -82,7 +147,13 @@ export function MyPrsTab({ prs, hideDrafts = false }: MyPrsTabProps) {
             ) : (
               <div className="space-y-2">
                 {myReviews.map((pr) => (
-                  <PrCard key={pr.id} pr={pr} />
+                  <PrCard
+                    key={pr.id}
+                    pr={pr}
+                    selectable
+                    selected={selectedIds.has(pr.id)}
+                    onToggleSelect={toggleSelect}
+                  />
                 ))}
               </div>
             )}
@@ -95,9 +166,28 @@ export function MyPrsTab({ prs, hideDrafts = false }: MyPrsTabProps) {
       ) : (
         <div className="space-y-2">
           {myAuthored.map((pr) => (
-            <PrCard key={pr.id} pr={pr} />
+            <PrCard
+              key={pr.id}
+              pr={pr}
+              selectable
+              selected={selectedIds.has(pr.id)}
+              onToggleSelect={toggleSelect}
+            />
           ))}
         </div>
+      )}
+
+      {showSendModal && (
+        <SendMessageModal
+          prs={selectedPrs}
+          settings={settings}
+          senderLogin={senderLogin}
+          onClose={() => setShowSendModal(false)}
+          onSent={() => {
+            setShowSendModal(false);
+            setSelectedIds(new Set());
+          }}
+        />
       )}
     </div>
   );

@@ -170,6 +170,8 @@ export function fromImportPayload(raw: unknown, current: AppSettings): AppSettin
     // Personal / machine state is never overwritten by a shared config.
     launchAtLogin: current.launchAtLogin,
     onboardingDismissed: current.onboardingDismissed,
+    // Channel webhook lives in the OS keychain; keep local channel prefs as-is.
+    channel: current.channel,
   };
 }
 

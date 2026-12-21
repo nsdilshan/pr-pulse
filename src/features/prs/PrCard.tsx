@@ -15,6 +15,9 @@ import type { PrItem } from '@/types/pr';
 
 interface PrCardProps {
   pr: PrItem;
+  selectable?: boolean;
+  selected?: boolean;
+  onToggleSelect?: (prId: string) => void;
 }
 
 function StatusPill({ pr }: { pr: PrItem }) {
@@ -78,7 +81,7 @@ function openPr(url: string) {
   void tauriApi.openExternal(url);
 }
 
-export function PrCard({ pr }: PrCardProps) {
+export function PrCard({ pr, selectable = false, selected = false, onToggleSelect }: PrCardProps) {
   const [enabling, setEnabling] = useState(false);
   const [autoMergeError, setAutoMergeError] = useState<string | null>(null);
 
@@ -111,12 +114,28 @@ export function PrCard({ pr }: PrCardProps) {
           openPr(pr.url);
         }
       }}
-      className="group w-full text-left rounded-xl border border-slate-700/60 bg-slate-800/65 hover:bg-slate-800/95 hover:border-slate-600/80 px-3 py-2.5 transition-colors cursor-pointer"
+      className={`group w-full text-left rounded-xl border bg-slate-800/65 hover:bg-slate-800/95 px-3 py-2.5 transition-colors cursor-pointer ${
+        selected
+          ? 'border-sky-500/60 ring-1 ring-sky-500/30'
+          : 'border-slate-700/60 hover:border-slate-600/80'
+      }`}
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[13px] font-semibold text-slate-100 leading-snug line-clamp-2 group-hover:text-sky-300 transition-colors">
-          {pr.title}
-        </p>
+        <div className="flex items-start gap-2 min-w-0">
+          {selectable && (
+            <input
+              type="checkbox"
+              checked={selected}
+              onClick={(e) => e.stopPropagation()}
+              onChange={() => onToggleSelect?.(pr.id)}
+              aria-label={`Select ${pr.title}`}
+              className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-sky-500 cursor-pointer"
+            />
+          )}
+          <p className="text-[13px] font-semibold text-slate-100 leading-snug line-clamp-2 group-hover:text-sky-300 transition-colors">
+            {pr.title}
+          </p>
+        </div>
         <div className="flex items-center gap-1 shrink-0">
           {pr.isStale && (
             <span className="rounded bg-orange-500/20 px-1.5 py-0.5 text-[10px] font-medium text-orange-300">

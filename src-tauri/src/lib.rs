@@ -1,3 +1,4 @@
+pub mod channels;
 pub mod commands;
 pub mod config;
 pub mod github;
@@ -87,6 +88,10 @@ pub fn run() {
             commands::set_auto_hide_suppressed,
             commands::write_config_export,
             commands::read_config_import,
+            commands::save_channel_webhook,
+            commands::has_channel_webhook,
+            commands::test_channel_connection,
+            commands::send_channel_message,
         ])
         .run(tauri::generate_context!())
         .expect("error while running PR Pulse");

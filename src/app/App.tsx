@@ -23,6 +23,12 @@ export function App() {
     usePrData();
   const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
   const [showSettings, setShowSettings] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<'general' | 'integrations'>('general');
+
+  function openSettings(tab: 'general' | 'integrations' = 'general') {
+    setSettingsTab(tab);
+    setShowSettings(true);
+  }
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -53,6 +59,7 @@ export function App() {
           <SettingsView
             settings={settings}
             hasToken={snapshot.hasToken}
+            initialTab={settingsTab}
             onSave={updateSettings}
             onClose={() => setShowSettings(false)}
           />
@@ -91,7 +98,7 @@ export function App() {
               </button>
               <button
                 type="button"
-                onClick={() => setShowSettings(true)}
+                onClick={() => openSettings('general')}
                 title="Settings"
                 className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-100 transition-colors cursor-pointer"
               >
@@ -150,20 +157,28 @@ export function App() {
                 snapshot={snapshot}
                 settings={settings}
                 onSelectTab={setActiveTab}
-                onOpenSettings={() => setShowSettings(true)}
+                onOpenSettings={() => openSettings('general')}
                 onDismissOnboarding={() =>
                   void updateSettings({ ...settings, onboardingDismissed: true })
                 }
               />
             )}
             {activeTab === 'my-prs' && (
-              <MyPrsTab prs={snapshot.prs} hideDrafts={settings.hideDrafts} />
+              <MyPrsTab
+                prs={snapshot.prs}
+                settings={settings}
+                hideDrafts={settings.hideDrafts}
+                senderLogin={snapshot.viewerLogin}
+                onOpenIntegrations={() => openSettings('integrations')}
+              />
             )}
             {activeTab === 'team' && (
               <TeamTab
                 prs={snapshot.prs}
                 settings={settings}
-                onOpenSettings={() => setShowSettings(true)}
+                senderLogin={snapshot.viewerLogin}
+                onOpenSettings={() => openSettings('general')}
+                onOpenIntegrations={() => openSettings('integrations')}
               />
             )}
           </main>

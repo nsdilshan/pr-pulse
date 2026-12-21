@@ -1,22 +1,70 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { UserPlus } from 'lucide-react';
+import { SelectionActionBar } from '@/features/channels/SelectionActionBar';
+import { SendMessageModal } from '@/features/channels/SendMessageModal';
 import { groupTeamPrCounts } from '@/lib/format';
 import { PrCard } from '@/features/prs/PrCard';
+import { tauriApi } from '@/services/tauriApi';
 import type { AppSettings, PrItem } from '@/types/pr';
 
 interface TeamTabProps {
   prs: PrItem[];
   settings: AppSettings;
+  senderLogin?: string | null;
   onOpenSettings: () => void;
+  onOpenIntegrations: () => void;
 }
 
-export function TeamTab({ prs, settings, onOpenSettings }: TeamTabProps) {
+export function TeamTab({
+  prs,
+  settings,
+  senderLogin,
+  onOpenSettings,
+  onOpenIntegrations,
+}: TeamTabProps) {
   const [selectedUser, setSelectedUser] = useState<string>('all');
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [showSendModal, setShowSendModal] = useState(false);
+  const [hasWebhook, setHasWebhook] = useState(false);
+
   const enabledUsers = settings.trackedUsers.filter((u) => u.enabled);
-  const teamPrs = prs.filter(
-    (p) => p.categories.includes('team') && (!settings.hideDrafts || !p.isDraft),
+  const teamPrs = useMemo(
+    () =>
+      prs.filter(
+        (p) => p.categories.includes('team') && (!settings.hideDrafts || !p.isDraft),
+      ),
+    [prs, settings.hideDrafts],
   );
   const counts = groupTeamPrCounts(teamPrs);
+
+  useEffect(() => {
+    void tauriApi.hasChannelWebhook().then(setHasWebhook);
+  }, [settings.channel]);
+
+  const visiblePrs = useMemo(
+    () =>
+      selectedUser === 'all'
+        ? teamPrs
+        : teamPrs.filter((p) => p.authorLogin.toLowerCase() === selectedUser.toLowerCase()),
+    [selectedUser, teamPrs],
+  );
+
+  useEffect(() => {
+    const visibleIds = new Set(visiblePrs.map((pr) => pr.id));
+    setSelectedIds((prev) => {
+      const next = new Set([...prev].filter((id) => visibleIds.has(id)));
+      return next.size === prev.size ? prev : next;
+    });
+  }, [visiblePrs]);
+
+  function toggleSelect(prId: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(prId)) next.delete(prId);
+      else next.add(prId);
+      return next;
+    });
+  }
 
   if (enabledUsers.length === 0) {
     return (
@@ -40,13 +88,19 @@ export function TeamTab({ prs, settings, onOpenSettings }: TeamTabProps) {
     );
   }
 
-  const visiblePrs =
-    selectedUser === 'all'
-      ? teamPrs
-      : teamPrs.filter((p) => p.authorLogin.toLowerCase() === selectedUser.toLowerCase());
+  const selectedPrs = visiblePrs.filter((pr) => selectedIds.has(pr.id));
 
   return (
     <div className="space-y-2.5">
+      <SelectionActionBar
+        count={selectedIds.size}
+        settings={settings}
+        channelConfigured={hasWebhook}
+        onClear={() => setSelectedIds(new Set())}
+        onSend={() => setShowSendModal(true)}
+        onConfigure={onOpenIntegrations}
+      />
+
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
         <button
           type="button"
@@ -97,9 +151,28 @@ export function TeamTab({ prs, settings, onOpenSettings }: TeamTabProps) {
       ) : (
         <div className="space-y-2">
           {visiblePrs.map((pr) => (
-            <PrCard key={pr.id} pr={pr} />
+            <PrCard
+              key={pr.id}
+              pr={pr}
+              selectable
+              selected={selectedIds.has(pr.id)}
+              onToggleSelect={toggleSelect}
+            />
           ))}
         </div>
+      )}
+
+      {showSendModal && (
+        <SendMessageModal
+          prs={selectedPrs}
+          settings={settings}
+          senderLogin={senderLogin}
+          onClose={() => setShowSendModal(false)}
+          onSent={() => {
+            setShowSendModal(false);
+            setSelectedIds(new Set());
+          }}
+        />
       )}
     </div>
   );
