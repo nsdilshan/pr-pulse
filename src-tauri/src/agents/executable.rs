@@ -77,9 +77,11 @@ fn find_in_dirs(name: &str, dirs: &[PathBuf]) -> Option<PathBuf> {
 
 #[cfg(target_os = "windows")]
 fn find_candidate(base: &Path) -> Option<PathBuf> {
-    let has_known_extension = base
-        .extension()
-        .is_some_and(|ext| EXTENSIONS.iter().any(|known| ext.eq_ignore_ascii_case(known)));
+    let has_known_extension = base.extension().is_some_and(|ext| {
+        EXTENSIONS
+            .iter()
+            .any(|known| ext.eq_ignore_ascii_case(known))
+    });
     if has_known_extension {
         return base.is_file().then(|| base.to_path_buf());
     }
@@ -168,8 +170,8 @@ mod tests {
 
     impl TempDir {
         fn new(label: &str) -> Self {
-            let dir = std::env::temp_dir()
-                .join(format!("pr-pulse exe {label} {}", std::process::id()));
+            let dir =
+                std::env::temp_dir().join(format!("pr-pulse exe {label} {}", std::process::id()));
             let _ = fs::remove_dir_all(&dir);
             fs::create_dir_all(&dir).unwrap();
             Self(dir)

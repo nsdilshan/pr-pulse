@@ -260,7 +260,10 @@ pub async fn get_agent_instructions(
     state: State<'_, AppState>,
     file: AgentInstructionFile,
 ) -> Result<String, String> {
-    Ok(agents::instructions::load_instruction(&state.app_data_dir, &file))
+    Ok(agents::instructions::load_instruction(
+        &state.app_data_dir,
+        &file,
+    ))
 }
 
 #[tauri::command]
@@ -292,7 +295,9 @@ pub async fn agent_preflight(
         .iter()
         .find(|p| p.id == pr_id)
         .cloned()
-        .ok_or_else(|| "Pull request not found in current snapshot. Refresh and try again.".to_string())?;
+        .ok_or_else(|| {
+            "Pull request not found in current snapshot. Refresh and try again.".to_string()
+        })?;
     let viewer = snap.viewer_login.clone();
 
     tokio::task::spawn_blocking(move || agents::preflight_pr(&pr, &settings, viewer.as_deref()))

@@ -92,9 +92,7 @@ pub fn validate_repo_remote(
 
     let remote_url = run_git(local_path, &["remote", "get-url", "origin"])?;
     let Some((host, repo)) = parse_remote_host_and_repo(&remote_url) else {
-        return Err(format!(
-            "Could not parse origin remote URL '{remote_url}'."
-        ));
+        return Err(format!("Could not parse origin remote URL '{remote_url}'."));
     };
 
     let expected_host = expected_host_from_graphql_url(graphql_url);

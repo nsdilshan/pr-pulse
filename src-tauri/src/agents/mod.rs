@@ -60,7 +60,9 @@ pub fn resolve_executable(settings: &AgentSettings) -> String {
     {
         return custom.to_string();
     }
-    preset_for(&settings.provider).default_executable.to_string()
+    preset_for(&settings.provider)
+        .default_executable
+        .to_string()
 }
 
 pub fn build_provider_args(
@@ -73,9 +75,9 @@ pub fn build_provider_args(
     );
 
     match settings.provider {
-        AgentProviderKind::Cursor
-        | AgentProviderKind::ClaudeCode
-        | AgentProviderKind::Codex => Ok(vec![short_prompt]),
+        AgentProviderKind::Cursor | AgentProviderKind::ClaudeCode | AgentProviderKind::Codex => {
+            Ok(vec![short_prompt])
+        }
         AgentProviderKind::Custom => {
             if settings.custom_args.is_empty() {
                 return Ok(vec![short_prompt]);
@@ -105,7 +107,9 @@ pub fn find_repo_mapping<'a>(
 
 fn check_binary_version(binary: &str, args: &[&str]) -> Result<String, String> {
     let path = executable::find(binary).ok_or_else(|| {
-        format!("'{binary}' was not found. Install it, or set the full path in Executable override.")
+        format!(
+            "'{binary}' was not found. Install it, or set the full path in Executable override."
+        )
     })?;
     let output = executable::hidden_command(&path)
         .args(args)
@@ -247,7 +251,10 @@ pub fn preflight_pr(
         });
     }
     if !cli.gh_ok {
-        warnings.push("gh CLI is not authenticated; the agent may not be able to read CI logs or comments.".into());
+        warnings.push(
+            "gh CLI is not authenticated; the agent may not be able to read CI logs or comments."
+                .into(),
+        );
     }
 
     let summary = match pr.merge_state_status {
@@ -287,7 +294,11 @@ pub fn now_ms() -> u64 {
         .unwrap_or(0)
 }
 
-pub fn write_prompt_file(app_data_dir: &Path, pr_number: u64, prompt: &str) -> Result<PathBuf, String> {
+pub fn write_prompt_file(
+    app_data_dir: &Path,
+    pr_number: u64,
+    prompt: &str,
+) -> Result<PathBuf, String> {
     let dir = app_data_dir.join("prompts");
     fs::create_dir_all(&dir).map_err(|e| format!("Failed to create prompts directory: {e}"))?;
     let path = dir.join(format!("pr-{pr_number}-{}.md", now_ms()));
@@ -312,8 +323,8 @@ pub fn launch_agent_in_terminal(
     #[cfg(target_os = "windows")]
     {
         // Launch the same file the CLI check found.
-        let resolved = executable::find(executable)
-            .ok_or_else(|| format!("'{executable}' was not found."))?;
+        let resolved =
+            executable::find(executable).ok_or_else(|| format!("'{executable}' was not found."))?;
         let mut cmd_parts = vec![format!(
             "& {}",
             ps_single_quote(&resolved.to_string_lossy())
@@ -324,15 +335,13 @@ pub fn launch_agent_in_terminal(
         let ps_command = cmd_parts.join(" ");
 
         let mut command = Command::new("cmd");
-        command
-            .current_dir(worktree_path)
-            .args([
-                "/C",
-                "start",
-                "PR Pulse Agent",
-                "powershell.exe",
-                "-NoExit",
-            ]);
+        command.current_dir(worktree_path).args([
+            "/C",
+            "start",
+            "PR Pulse Agent",
+            "powershell.exe",
+            "-NoExit",
+        ]);
         if executable::is_powershell_script(&resolved) {
             command.args(["-ExecutionPolicy", "Bypass"]);
         }
@@ -377,7 +386,11 @@ pub fn launch_agent_in_terminal(
     {
         let term = std::env::var("TERMINAL").unwrap_or_else(|_| "x-terminal-emulator".into());
         let mut command = Command::new(term);
-        command.current_dir(worktree_path).arg("-e").arg(executable).args(args);
+        command
+            .current_dir(worktree_path)
+            .arg("-e")
+            .arg(executable)
+            .args(args);
         if let (Some(env_name), Some(key)) = (preset.api_key_env, api_key) {
             command.env(env_name, key);
         }

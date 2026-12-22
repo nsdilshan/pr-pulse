@@ -172,10 +172,7 @@ mod tests {
 
     #[test]
     fn load_save_and_reset_instruction_roundtrip() {
-        let tmp = std::env::temp_dir().join(format!(
-            "pr-pulse-inst-test-{}",
-            std::process::id()
-        ));
+        let tmp = std::env::temp_dir().join(format!("pr-pulse-inst-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
 
         let initial = load_instruction(&tmp, &AgentInstructionFile::Common);
