@@ -89,7 +89,7 @@ describe('getAgentButtonState', () => {
     const ciOnly = getAgentButtonState(makePr({ checkState: 'failure' }), enabledAgent);
     expect(ciOnly.visible).toBe(true);
     expect(ciOnly.primaryAction).toBe('fix_ci');
-    expect(ciOnly.secondaryAction).toBeUndefined();
+    expect(ciOnly.secondaryActions).toBeUndefined();
 
     const commentsOnly = getAgentButtonState(makePr({ unresolvedThreadCount: 3 }), enabledAgent);
     expect(commentsOnly.visible).toBe(true);
@@ -101,7 +101,7 @@ describe('getAgentButtonState', () => {
       enabledAgent,
     );
     expect(both.primaryAction).toBe('fix_ci');
-    expect(both.secondaryAction).toBe('address_comments');
+    expect(both.secondaryActions).toEqual(['address_comments', 'fix_ci_and_address_comments']);
   });
 
   it('disables button on dirty merge status', () => {

@@ -118,6 +118,7 @@ pub enum AgentProviderKind {
 pub enum AgentActionKind {
     FixCi,
     AddressComments,
+    FixCiAndAddressComments,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

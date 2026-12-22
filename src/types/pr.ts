@@ -23,7 +23,7 @@ export interface ChannelSendResult {
 }
 
 export type AgentProviderKind = 'cursor' | 'claude_code' | 'codex' | 'custom';
-export type AgentActionKind = 'fix_ci' | 'address_comments';
+export type AgentActionKind = 'fix_ci' | 'address_comments' | 'fix_ci_and_address_comments';
 export type AgentInstructionFile = 'common' | 'fix_ci' | 'address_comments';
 export type MergeStateStatus =
   | 'clean'

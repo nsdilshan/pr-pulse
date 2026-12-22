@@ -8,6 +8,11 @@ const DEFAULT_FIX_CI: &str = include_str!("../../resources/instructions/fix-ci.m
 const DEFAULT_ADDRESS_COMMENTS: &str =
     include_str!("../../resources/instructions/address-comments.md");
 
+const COMBINED_TASK_INTRO: &str = "# Two Tasks in This Session
+
+Complete both tasks below, in order: address the review comments first, then fix the failing CI checks. \
+After both are done, re-run the relevant checks against the combined changes and give one final summary covering both tasks.";
+
 pub fn default_contents(file: &AgentInstructionFile) -> &'static str {
     match file {
         AgentInstructionFile::Common => DEFAULT_COMMON,
@@ -82,16 +87,24 @@ pub fn build_prompt(
     extra_instructions_path: Option<&str>,
 ) -> String {
     let common = load_instruction(app_data_dir, &AgentInstructionFile::Common);
-    let action_file = match action {
-        AgentActionKind::FixCi => AgentInstructionFile::FixCi,
-        AgentActionKind::AddressComments => AgentInstructionFile::AddressComments,
-    };
-    let task = load_instruction(app_data_dir, &action_file);
+    let mut sections = vec![render_placeholders(&common, ctx)];
 
-    let mut sections = vec![
-        render_placeholders(&common, ctx),
-        render_placeholders(&task, ctx),
-    ];
+    // Comments go first so the final CI verification covers every change.
+    let task_files = match action {
+        AgentActionKind::FixCi => vec![AgentInstructionFile::FixCi],
+        AgentActionKind::AddressComments => vec![AgentInstructionFile::AddressComments],
+        AgentActionKind::FixCiAndAddressComments => {
+            sections.push(COMBINED_TASK_INTRO.to_string());
+            vec![
+                AgentInstructionFile::AddressComments,
+                AgentInstructionFile::FixCi,
+            ]
+        }
+    };
+    for file in &task_files {
+        let task = load_instruction(app_data_dir, file);
+        sections.push(render_placeholders(&task, ctx));
+    }
 
     if let Some(extra_path) = extra_instructions_path.filter(|p| !p.trim().is_empty()) {
         if let Ok(extra_raw) = fs::read_to_string(extra_path.trim()) {
@@ -128,6 +141,33 @@ mod tests {
             rendered,
             "PR #42 on acme/app (main): https://github.com/acme/app/pull/42 {{pr_title}}"
         );
+    }
+
+    #[test]
+    fn combined_prompt_has_both_tasks_with_comments_first() {
+        let dir = std::env::temp_dir().join(format!(
+            "pr-pulse-combined-prompt-test-{}",
+            std::process::id()
+        ));
+        let ctx = PromptContext {
+            pr_url: "https://github.com/acme/app/pull/42",
+            pr_number: 42,
+            repo: "acme/app",
+            base_branch: "main",
+        };
+        let comments_heading = "# Task: Address Unresolved Review Comments";
+        let ci_heading = "# Task: Fix Failing CI Checks";
+
+        let combined = build_prompt(&dir, &AgentActionKind::FixCiAndAddressComments, &ctx, None);
+        let comments_at = combined.find(comments_heading).unwrap();
+        let ci_at = combined.find(ci_heading).unwrap();
+        assert!(combined.find(COMBINED_TASK_INTRO).unwrap() < comments_at);
+        assert!(comments_at < ci_at);
+
+        let ci_only = build_prompt(&dir, &AgentActionKind::FixCi, &ctx, None);
+        assert!(ci_only.contains(ci_heading));
+        assert!(!ci_only.contains(comments_heading));
+        assert!(!ci_only.contains(COMBINED_TASK_INTRO));
     }
 
     #[test]

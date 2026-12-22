@@ -248,7 +248,7 @@ export function PrCard({
                   }
                 }}
                 className={`inline-flex items-center gap-1 border border-sky-500/40 bg-sky-500/15 px-1.5 py-0.5 text-[11px] font-medium text-sky-200 hover:bg-sky-500/25 hover:border-sky-400/50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer ${
-                  agentBtn.secondaryAction ? 'rounded-l-md border-r-0' : 'rounded-md'
+                  agentBtn.secondaryActions ? 'rounded-l-md border-r-0' : 'rounded-md'
                 }`}
               >
                 <Terminal className="h-3 w-3" />
@@ -256,7 +256,7 @@ export function PrCard({
                   ? 'Fix CI'
                   : `Address (${agentBtn.unresolvedCount})`}
               </button>
-              {agentBtn.secondaryAction && (
+              {agentBtn.secondaryActions && (
                 <button
                   type="button"
                   disabled={agentBtn.disabled}
@@ -271,26 +271,36 @@ export function PrCard({
                   <ChevronDown className="h-3 w-3" />
                 </button>
               )}
-              {menuOpen && agentBtn.secondaryAction && (
+              {menuOpen && agentBtn.secondaryActions && (
                 <div
-                  className="absolute right-0 top-full mt-1 z-20 w-40 rounded-lg border border-slate-700 bg-slate-900 p-1 shadow-lg"
+                  className="absolute right-0 top-full mt-1 z-20 w-52 rounded-lg border border-slate-700 bg-slate-900 p-1 shadow-lg"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      if (agentBtn.needsMapping) {
-                        onOpenIntegrations?.();
-                      } else if (agentBtn.secondaryAction) {
-                        setConfirmAction(agentBtn.secondaryAction);
-                      }
-                    }}
-                    className="flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-[11px] text-slate-200 hover:bg-slate-800 cursor-pointer"
-                  >
-                    <MessageSquare className="h-3 w-3 text-sky-400" />
-                    Address comments ({agentBtn.unresolvedCount})
-                  </button>
+                  {agentBtn.secondaryActions.map((action) => (
+                    <button
+                      key={action}
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        if (agentBtn.needsMapping) {
+                          onOpenIntegrations?.();
+                        } else {
+                          setConfirmAction(action);
+                        }
+                      }}
+                      className="flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-[11px] text-slate-200 hover:bg-slate-800 cursor-pointer"
+                    >
+                      {action === 'address_comments' ? (
+                        <MessageSquare className="h-3 w-3 shrink-0 text-sky-400" />
+                      ) : (
+                        <Terminal className="h-3 w-3 shrink-0 text-sky-400" />
+                      )}
+                      {action === 'address_comments'
+                        ? 'Address comments'
+                        : 'Fix CI + address comments'}{' '}
+                      ({agentBtn.unresolvedCount})
+                    </button>
+                  ))}
                 </div>
               )}
             </div>

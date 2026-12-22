@@ -3,6 +3,12 @@ import { AlertTriangle, CheckCircle2, Loader2, Terminal, X } from 'lucide-react'
 import { tauriApi } from '@/services/tauriApi';
 import type { AgentActionKind, AgentPreflightResult, AgentRunResult, PrItem } from '@/types/pr';
 
+const ACTION_LABELS: Record<AgentActionKind, string> = {
+  fix_ci: 'Fix CI',
+  address_comments: 'Address comments',
+  fix_ci_and_address_comments: 'Fix CI + address comments',
+};
+
 interface AgentConfirmModalProps {
   pr: PrItem;
   action: AgentActionKind;
@@ -54,7 +60,7 @@ export function AgentConfirmModal({ pr, action, onClose, onLaunched }: AgentConf
     }
   }
 
-  const actionLabel = action === 'fix_ci' ? 'Fix CI' : 'Address comments';
+  const actionLabel = ACTION_LABELS[action];
 
   return (
     <div

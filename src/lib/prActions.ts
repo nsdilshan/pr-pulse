@@ -3,7 +3,8 @@ import type { AgentActionKind, AgentSettings, PrItem } from '@/types/pr';
 export interface AgentButtonState {
   visible: boolean;
   primaryAction?: AgentActionKind;
-  secondaryAction?: AgentActionKind;
+  /** Extra actions for the dropdown; only set when the PR has both problems. */
+  secondaryActions?: AgentActionKind[];
   disabled: boolean;
   disabledReason?: string;
   needsMapping: boolean;
@@ -49,8 +50,10 @@ export function getAgentButtonState(pr: PrItem, agent?: AgentSettings): AgentBut
   }
 
   const primaryAction: AgentActionKind = hasCiFailure ? 'fix_ci' : 'address_comments';
-  const secondaryAction: AgentActionKind | undefined =
-    hasCiFailure && hasUnresolved ? 'address_comments' : undefined;
+  const secondaryActions: AgentActionKind[] | undefined =
+    hasCiFailure && hasUnresolved
+      ? ['address_comments', 'fix_ci_and_address_comments']
+      : undefined;
 
   const isDirty = pr.hasConflicts || pr.mergeStateStatus === 'dirty';
   const base = pr.baseRefName || 'main';
@@ -62,7 +65,7 @@ export function getAgentButtonState(pr: PrItem, agent?: AgentSettings): AgentBut
   return {
     visible: true,
     primaryAction,
-    secondaryAction,
+    secondaryActions,
     disabled: isDirty,
     disabledReason: isDirty ? `Conflicts with ${base}. Resolve them first.` : undefined,
     needsMapping: !hasMapping,
