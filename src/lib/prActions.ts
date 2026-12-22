@@ -11,18 +11,21 @@ export interface AgentButtonState {
 }
 
 /**
- * Auto-merge is a helper action: hide it whenever checks have failed or there
- * are unresolved review threads, on every card (whether or not agent is enabled).
+ * Auto-merge is a helper action: when the AI agent is enabled, hide it whenever
+ * checks have failed or there are unresolved review threads so the agent action
+ * takes precedence. When AI is not enabled, show it whenever eligible.
  */
-export function shouldShowAutoMerge(pr: PrItem): boolean {
+export function shouldShowAutoMerge(pr: PrItem, agent?: AgentSettings): boolean {
   if (pr.autoMergeEnabled || !pr.viewerCanEnableAutoMerge) {
     return false;
   }
-  if (pr.checkState === 'failure') {
-    return false;
-  }
-  if (pr.unresolvedThreadCount > 0) {
-    return false;
+  if (agent?.enabled) {
+    if (pr.checkState === 'failure') {
+      return false;
+    }
+    if (pr.unresolvedThreadCount > 0) {
+      return false;
+    }
   }
   return true;
 }

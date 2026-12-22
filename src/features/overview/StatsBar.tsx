@@ -20,7 +20,7 @@ export function StatsBar({ summary, onSelectTab }: StatsBarProps) {
       onClick: () => onSelectTab('my-prs'),
     },
     {
-      label: 'Waiting Review',
+      label: 'Pending',
       value: summary.pending,
       accent: 'border-t-amber-500 text-amber-400',
       onClick: () => onSelectTab('my-prs'),

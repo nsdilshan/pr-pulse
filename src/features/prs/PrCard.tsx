@@ -101,7 +101,7 @@ export function PrCard({
   const [menuOpen, setMenuOpen] = useState(false);
   const [lastRun, setLastRun] = useState<AgentRunResult | null>(null);
 
-  const showEnableAutoMerge = shouldShowAutoMerge(pr);
+  const showEnableAutoMerge = shouldShowAutoMerge(pr, agentSettings);
   const agentBtn = getAgentButtonState(pr, agentSettings);
 
   async function handleEnableAutoMerge(e: MouseEvent) {
@@ -225,7 +225,7 @@ export function PrCard({
 
         <div className="flex items-center gap-1.5 shrink-0">
           {agentBtn.visible && agentBtn.primaryAction && (
-            <div className="relative inline-flex items-center">
+            <div className="relative inline-flex items-stretch">
               <button
                 type="button"
                 disabled={agentBtn.disabled}

@@ -124,7 +124,7 @@ export function MyPrsTab({
                   <PrCard
                     key={pr.id}
                     pr={pr}
-                    selectable
+                    selectable={settings.channel.enabled}
                     selected={selectedIds.has(pr.id)}
                     onToggleSelect={toggleSelect}
                     agentSettings={settings.agent}
@@ -152,7 +152,7 @@ export function MyPrsTab({
                   <PrCard
                     key={pr.id}
                     pr={pr}
-                    selectable
+                    selectable={settings.channel.enabled}
                     selected={selectedIds.has(pr.id)}
                     onToggleSelect={toggleSelect}
                   />
@@ -171,7 +171,7 @@ export function MyPrsTab({
             <PrCard
               key={pr.id}
               pr={pr}
-              selectable
+              selectable={settings.channel.enabled}
               selected={selectedIds.has(pr.id)}
               onToggleSelect={toggleSelect}
               agentSettings={settings.agent}

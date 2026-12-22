@@ -49,16 +49,30 @@ describe('shouldShowAutoMerge', () => {
     expect(shouldShowAutoMerge(makePr({ checkState: 'pending' }))).toBe(true);
   });
 
-  it('hides when checks failed or unresolved threads exist', () => {
-    expect(shouldShowAutoMerge(makePr({ checkState: 'failure' }))).toBe(false);
-    expect(shouldShowAutoMerge(makePr({ unresolvedThreadCount: 2 }))).toBe(false);
-    expect(shouldShowAutoMerge(makePr({ checkState: 'failure', unresolvedThreadCount: 1 }))).toBe(
-      false,
-    );
+  it('hides when AI is enabled and checks failed or unresolved threads exist', () => {
+    expect(shouldShowAutoMerge(makePr({ checkState: 'failure' }), enabledAgent)).toBe(false);
+    expect(shouldShowAutoMerge(makePr({ unresolvedThreadCount: 2 }), enabledAgent)).toBe(false);
+    expect(
+      shouldShowAutoMerge(makePr({ checkState: 'failure', unresolvedThreadCount: 1 }), enabledAgent),
+    ).toBe(false);
+  });
+
+  it('shows when AI is not enabled even if checks failed or unresolved threads exist', () => {
+    const disabledAgent: AgentSettings = { ...enabledAgent, enabled: false };
+    expect(shouldShowAutoMerge(makePr({ checkState: 'failure' }))).toBe(true);
+    expect(shouldShowAutoMerge(makePr({ unresolvedThreadCount: 2 }), disabledAgent)).toBe(true);
+    expect(
+      shouldShowAutoMerge(
+        makePr({ checkState: 'failure', unresolvedThreadCount: 1 }),
+        disabledAgent,
+      ),
+    ).toBe(true);
   });
 
   it('stays visible when comments exist but all threads are resolved', () => {
-    expect(shouldShowAutoMerge(makePr({ commentCount: 37, unresolvedThreadCount: 0 }))).toBe(true);
+    expect(
+      shouldShowAutoMerge(makePr({ commentCount: 37, unresolvedThreadCount: 0 }), enabledAgent),
+    ).toBe(true);
   });
 });
 

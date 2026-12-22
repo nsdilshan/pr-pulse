@@ -1,3 +1,4 @@
+pub mod executable;
 pub mod git;
 pub mod instructions;
 
@@ -53,7 +54,8 @@ pub fn resolve_executable(settings: &AgentSettings) -> String {
     if let Some(custom) = settings
         .executable_path
         .as_deref()
-        .map(str::trim)
+        // "Copy as path" in Windows Explorer wraps the path in quotes.
+        .map(|s| s.trim().trim_matches('"'))
         .filter(|s| !s.is_empty())
     {
         return custom.to_string();
@@ -102,7 +104,10 @@ pub fn find_repo_mapping<'a>(
 }
 
 fn check_binary_version(binary: &str, args: &[&str]) -> Result<String, String> {
-    let output = Command::new(binary)
+    let path = executable::find(binary).ok_or_else(|| {
+        format!("'{binary}' was not found. Install it, or set the full path in Executable override.")
+    })?;
+    let output = executable::hidden_command(&path)
         .args(args)
         .output()
         .map_err(|e| format!("'{binary}' not found or failed to start: {e}"))?;
@@ -306,7 +311,13 @@ pub fn launch_agent_in_terminal(
 
     #[cfg(target_os = "windows")]
     {
-        let mut cmd_parts = vec![format!("& {}", ps_single_quote(executable))];
+        // Launch the same file the CLI check found.
+        let resolved = executable::find(executable)
+            .ok_or_else(|| format!("'{executable}' was not found."))?;
+        let mut cmd_parts = vec![format!(
+            "& {}",
+            ps_single_quote(&resolved.to_string_lossy())
+        )];
         for arg in args {
             cmd_parts.push(ps_single_quote(arg));
         }
@@ -321,16 +332,19 @@ pub fn launch_agent_in_terminal(
                 "PR Pulse Agent",
                 "powershell.exe",
                 "-NoExit",
-                "-Command",
-                &ps_command,
             ]);
+        if executable::is_powershell_script(&resolved) {
+            command.args(["-ExecutionPolicy", "Bypass"]);
+        }
+        command.args(["-Command", &ps_command]);
+        executable::apply_search_path(&mut command);
         if let (Some(env_name), Some(key)) = (preset.api_key_env, api_key) {
             command.env(env_name, key);
         }
         command
             .spawn()
             .map_err(|e| format!("Failed to open terminal window: {e}"))?;
-        return Ok(());
+        Ok(())
     }
 
     #[cfg(target_os = "macos")]
@@ -356,7 +370,7 @@ pub fn launch_agent_in_terminal(
         command
             .spawn()
             .map_err(|e| format!("Failed to open macOS Terminal: {e}"))?;
-        return Ok(());
+        Ok(())
     }
 
     #[cfg(all(unix, not(target_os = "macos")))]
@@ -370,7 +384,7 @@ pub fn launch_agent_in_terminal(
         command
             .spawn()
             .map_err(|e| format!("Failed to open terminal emulator: {e}"))?;
-        return Ok(());
+        Ok(())
     }
 }
 
