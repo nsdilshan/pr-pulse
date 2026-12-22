@@ -33,6 +33,13 @@ const baseSettings: AppSettings = {
     messageTemplate: DEFAULT_MESSAGE_TEMPLATE,
     enabled: true,
   },
+  agent: {
+    enabled: false,
+    provider: 'cursor',
+    executablePath: null,
+    customArgs: [],
+    repoMappings: [],
+  },
 };
 
 describe('configTransfer', () => {

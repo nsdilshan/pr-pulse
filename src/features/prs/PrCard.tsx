@@ -3,21 +3,27 @@ import {
   AlertCircle,
   ArrowUpRight,
   CheckCircle2,
+  ChevronDown,
   Clock,
   GitMerge,
   Loader2,
   MessageSquare,
+  Terminal,
   XCircle,
 } from 'lucide-react';
+import { AgentConfirmModal } from '@/features/agents/AgentConfirmModal';
 import { formatRelativeTime } from '@/lib/format';
+import { getAgentButtonState, shouldShowAutoMerge } from '@/lib/prActions';
 import { tauriApi } from '@/services/tauriApi';
-import type { PrItem } from '@/types/pr';
+import type { AgentActionKind, AgentRunResult, AgentSettings, PrItem } from '@/types/pr';
 
 interface PrCardProps {
   pr: PrItem;
   selectable?: boolean;
   selected?: boolean;
   onToggleSelect?: (prId: string) => void;
+  agentSettings?: AgentSettings;
+  onOpenIntegrations?: () => void;
 }
 
 function StatusPill({ pr }: { pr: PrItem }) {
@@ -81,11 +87,22 @@ function openPr(url: string) {
   void tauriApi.openExternal(url);
 }
 
-export function PrCard({ pr, selectable = false, selected = false, onToggleSelect }: PrCardProps) {
+export function PrCard({
+  pr,
+  selectable = false,
+  selected = false,
+  onToggleSelect,
+  agentSettings,
+  onOpenIntegrations,
+}: PrCardProps) {
   const [enabling, setEnabling] = useState(false);
   const [autoMergeError, setAutoMergeError] = useState<string | null>(null);
+  const [confirmAction, setConfirmAction] = useState<AgentActionKind | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [lastRun, setLastRun] = useState<AgentRunResult | null>(null);
 
-  const showEnableAutoMerge = !pr.autoMergeEnabled && pr.viewerCanEnableAutoMerge;
+  const showEnableAutoMerge = shouldShowAutoMerge(pr);
+  const agentBtn = getAgentButtonState(pr, agentSettings);
 
   async function handleEnableAutoMerge(e: MouseEvent) {
     e.stopPropagation();
@@ -109,6 +126,7 @@ export function PrCard({ pr, selectable = false, selected = false, onToggleSelec
       tabIndex={0}
       onClick={() => openPr(pr.url)}
       onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           openPr(pr.url);
@@ -206,6 +224,77 @@ export function PrCard({ pr, selectable = false, selected = false, onToggleSelec
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          {agentBtn.visible && agentBtn.primaryAction && (
+            <div className="relative inline-flex items-center">
+              <button
+                type="button"
+                disabled={agentBtn.disabled}
+                title={
+                  agentBtn.disabledReason ||
+                  (agentBtn.needsMapping
+                    ? 'Map local repository folder in Settings → Integrations'
+                    : agentBtn.primaryAction === 'fix_ci'
+                      ? 'Fix failing CI checks with AI Agent'
+                      : 'Address unresolved review comments with AI Agent')
+                }
+                onClick={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  setMenuOpen(false);
+                  if (agentBtn.needsMapping) {
+                    onOpenIntegrations?.();
+                  } else if (agentBtn.primaryAction) {
+                    setConfirmAction(agentBtn.primaryAction);
+                  }
+                }}
+                className={`inline-flex items-center gap-1 border border-sky-500/40 bg-sky-500/15 px-1.5 py-0.5 text-[11px] font-medium text-sky-200 hover:bg-sky-500/25 hover:border-sky-400/50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer ${
+                  agentBtn.secondaryAction ? 'rounded-l-md border-r-0' : 'rounded-md'
+                }`}
+              >
+                <Terminal className="h-3 w-3" />
+                {agentBtn.primaryAction === 'fix_ci'
+                  ? 'Fix CI'
+                  : `Address (${agentBtn.unresolvedCount})`}
+              </button>
+              {agentBtn.secondaryAction && (
+                <button
+                  type="button"
+                  disabled={agentBtn.disabled}
+                  aria-label="More agent actions"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    setMenuOpen((prev) => !prev);
+                  }}
+                  className="inline-flex items-center rounded-r-md border border-sky-500/40 bg-sky-500/15 px-1 py-0.5 text-sky-200 hover:bg-sky-500/25 disabled:opacity-50 cursor-pointer"
+                >
+                  <ChevronDown className="h-3 w-3" />
+                </button>
+              )}
+              {menuOpen && agentBtn.secondaryAction && (
+                <div
+                  className="absolute right-0 top-full mt-1 z-20 w-40 rounded-lg border border-slate-700 bg-slate-900 p-1 shadow-lg"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      if (agentBtn.needsMapping) {
+                        onOpenIntegrations?.();
+                      } else if (agentBtn.secondaryAction) {
+                        setConfirmAction(agentBtn.secondaryAction);
+                      }
+                    }}
+                    className="flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-[11px] text-slate-200 hover:bg-slate-800 cursor-pointer"
+                  >
+                    <MessageSquare className="h-3 w-3 text-sky-400" />
+                    Address comments ({agentBtn.unresolvedCount})
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
           {showEnableAutoMerge && (
             <button
               type="button"
@@ -230,10 +319,33 @@ export function PrCard({ pr, selectable = false, selected = false, onToggleSelec
         </div>
       </div>
 
+      {lastRun && (
+        <p
+          className={`mt-1.5 text-[11px] line-clamp-2 ${
+            lastRun.state === 'failed' ? 'text-rose-300' : 'text-emerald-300'
+          }`}
+          role="status"
+        >
+          {lastRun.message}
+        </p>
+      )}
+
       {autoMergeError && (
         <p className="mt-1.5 text-[11px] text-rose-300 line-clamp-2" role="alert">
           {autoMergeError}
         </p>
+      )}
+
+      {confirmAction && (
+        <AgentConfirmModal
+          pr={pr}
+          action={confirmAction}
+          onClose={() => setConfirmAction(null)}
+          onLaunched={(result) => {
+            setLastRun(result);
+            setConfirmAction(null);
+          }}
+        />
       )}
     </article>
   );

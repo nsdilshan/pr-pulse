@@ -1,3 +1,4 @@
+pub mod agents;
 pub mod channels;
 pub mod commands;
 pub mod config;
@@ -92,6 +93,15 @@ pub fn run() {
             commands::has_channel_webhook,
             commands::test_channel_connection,
             commands::send_channel_message,
+            commands::check_agent_cli,
+            commands::save_agent_api_key,
+            commands::has_agent_api_key,
+            commands::get_agent_instructions,
+            commands::save_agent_instructions,
+            commands::reset_agent_instructions,
+            commands::agent_preflight,
+            commands::run_agent,
+            commands::get_agent_run_status,
         ])
         .run(tauri::generate_context!())
         .expect("error while running PR Pulse");

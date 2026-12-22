@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Download, Eye, EyeOff, Plus, Upload, X } from 'lucide-react';
+import { AgentSettingsSection } from '@/features/agents/AgentSettingsSection';
 import { DEFAULT_MESSAGE_TEMPLATE } from '@/lib/channelMessage';
 import { fromImportPayload } from '@/lib/configTransfer';
 import { tauriApi } from '@/services/tauriApi';
@@ -671,15 +672,10 @@ export default function SettingsView({
               )}
             </section>
 
-            {/* Future AI Agent placeholder */}
-            <section className="space-y-1.5 rounded-xl border border-dashed border-slate-700/70 bg-slate-800/30 px-3 py-3">
-              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                AI Agent
-              </h3>
-              <p className="text-[11px] text-slate-500 leading-relaxed">
-                Coming later — configure AI-assisted review workflows here.
-              </p>
-            </section>
+            <AgentSettingsSection
+              agent={draft.agent}
+              onChange={(nextAgent) => setDraft({ ...draft, agent: nextAgent })}
+            />
           </>
         )}
       </div>

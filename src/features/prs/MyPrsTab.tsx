@@ -127,6 +127,8 @@ export function MyPrsTab({
                     selectable
                     selected={selectedIds.has(pr.id)}
                     onToggleSelect={toggleSelect}
+                    agentSettings={settings.agent}
+                    onOpenIntegrations={onOpenIntegrations}
                   />
                 ))}
               </div>
@@ -172,6 +174,8 @@ export function MyPrsTab({
               selectable
               selected={selectedIds.has(pr.id)}
               onToggleSelect={toggleSelect}
+              agentSettings={settings.agent}
+              onOpenIntegrations={onOpenIntegrations}
             />
           ))}
         </div>

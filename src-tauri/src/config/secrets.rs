@@ -75,3 +75,41 @@ pub fn delete_channel_webhook() -> Result<(), String> {
         )),
     }
 }
+
+fn agent_api_key_entry(provider_key: &str) -> Result<Entry, String> {
+    let username = format!("agent_api_key_{provider_key}");
+    Entry::new(SERVICE_NAME, &username)
+        .map_err(|e| format!("Failed to initialize agent API key keychain entry: {e}"))
+}
+
+pub fn save_agent_api_key(provider_key: &str, api_key: &str) -> Result<(), String> {
+    let trimmed = api_key.trim();
+    if trimmed.is_empty() {
+        return delete_agent_api_key(provider_key);
+    }
+    let e = agent_api_key_entry(provider_key)?;
+    e.set_password(trimmed)
+        .map_err(|err| format!("Failed to save agent API key to OS keychain: {err}"))
+}
+
+pub fn get_agent_api_key(provider_key: &str) -> Option<String> {
+    let e = agent_api_key_entry(provider_key).ok()?;
+    match e.get_password() {
+        Ok(val) if !val.trim().is_empty() => Some(val),
+        _ => None,
+    }
+}
+
+pub fn has_agent_api_key(provider_key: &str) -> bool {
+    get_agent_api_key(provider_key).is_some()
+}
+
+pub fn delete_agent_api_key(provider_key: &str) -> Result<(), String> {
+    let e = agent_api_key_entry(provider_key)?;
+    match e.delete_credential() {
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(err) => Err(format!(
+            "Failed to delete agent API key from OS keychain: {err}"
+        )),
+    }
+}

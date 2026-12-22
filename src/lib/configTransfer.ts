@@ -172,6 +172,8 @@ export function fromImportPayload(raw: unknown, current: AppSettings): AppSettin
     onboardingDismissed: current.onboardingDismissed,
     // Channel webhook lives in the OS keychain; keep local channel prefs as-is.
     channel: current.channel,
+    // Agent paths and commands are machine-specific; never overwrite on import.
+    agent: current.agent,
   };
 }
 

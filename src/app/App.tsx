@@ -158,6 +158,7 @@ export function App() {
                 settings={settings}
                 onSelectTab={setActiveTab}
                 onOpenSettings={() => openSettings('general')}
+                onOpenIntegrations={() => openSettings('integrations')}
                 onDismissOnboarding={() =>
                   void updateSettings({ ...settings, onboardingDismissed: true })
                 }

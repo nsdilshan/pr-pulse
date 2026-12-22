@@ -76,6 +76,11 @@ describe('toChannelPrRef', () => {
       isStale: false,
       autoMergeEnabled: false,
       viewerCanEnableAutoMerge: false,
+      unresolvedThreadCount: 0,
+      mergeStateStatus: 'clean',
+      baseRefName: 'main',
+      headRefName: 'feat/ship',
+      maintainerCanModify: true,
     } satisfies PrItem;
 
     expect(toChannelPrRef(pr)).toEqual({
