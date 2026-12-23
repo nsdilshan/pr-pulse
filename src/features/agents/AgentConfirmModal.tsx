@@ -6,7 +6,7 @@ import type { AgentActionKind, AgentPreflightResult, AgentRunResult, PrItem } fr
 const ACTION_LABELS: Record<AgentActionKind, string> = {
   fix_ci: 'Fix CI',
   address_comments: 'Address comments',
-  fix_ci_and_address_comments: 'Fix CI + address comments',
+  fix_ci_and_address_comments: 'Both (CI + Comments)',
 };
 
 interface AgentConfirmModalProps {

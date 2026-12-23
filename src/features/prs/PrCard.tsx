@@ -29,7 +29,10 @@ interface PrCardProps {
 function StatusPill({ pr }: { pr: PrItem }) {
   if (pr.hasConflicts) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/20 px-2 py-0.5 text-[11px] font-medium text-rose-300 border border-rose-500/30">
+      <span
+        title="Has merge conflicts"
+        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-rose-500/20 px-1.5 py-0.5 text-[11px] font-medium text-rose-300 border border-rose-500/30"
+      >
         <GitMerge className="h-3 w-3" />
         Conflict
       </span>
@@ -37,7 +40,10 @@ function StatusPill({ pr }: { pr: PrItem }) {
   }
   if (pr.checkState === 'failure') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-red-500/20 px-2 py-0.5 text-[11px] font-medium text-red-300 border border-red-500/30">
+      <span
+        title="Checks failed"
+        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-red-500/20 px-1.5 py-0.5 text-[11px] font-medium text-red-300 border border-red-500/30"
+      >
         <XCircle className="h-3 w-3" />
         Checks failed
       </span>
@@ -45,23 +51,32 @@ function StatusPill({ pr }: { pr: PrItem }) {
   }
   if (pr.reviewDecision === 'changes_requested') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-medium text-amber-300 border border-amber-500/30">
+      <span
+        title="Changes requested"
+        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[11px] font-medium text-amber-300 border border-amber-500/30"
+      >
         <AlertCircle className="h-3 w-3" />
-        Changes requested
+        Changes
       </span>
     );
   }
   if (pr.categories.includes('review_requested')) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/20 px-2 py-0.5 text-[11px] font-medium text-sky-300 border border-sky-500/30">
+      <span
+        title="Review requested"
+        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sky-500/20 px-1.5 py-0.5 text-[11px] font-medium text-sky-300 border border-sky-500/30"
+      >
         <AlertCircle className="h-3 w-3" />
-        Review requested
+        Review
       </span>
     );
   }
   if (pr.checkState === 'pending') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-medium text-amber-300 border border-amber-500/30">
+      <span
+        title="Checks running"
+        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[11px] font-medium text-amber-300 border border-amber-500/30"
+      >
         <Clock className="h-3 w-3" />
         Running
       </span>
@@ -69,14 +84,20 @@ function StatusPill({ pr }: { pr: PrItem }) {
   }
   if (pr.isReadyToMerge) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] font-medium text-emerald-300 border border-emerald-500/30">
+      <span
+        title="Ready to merge"
+        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[11px] font-medium text-emerald-300 border border-emerald-500/30"
+      >
         <CheckCircle2 className="h-3 w-3" />
         Ready
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300 border border-emerald-500/25">
+    <span
+      title="Checks passed"
+      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[11px] font-medium text-emerald-300 border border-emerald-500/25"
+    >
       <CheckCircle2 className="h-3 w-3" />
       Passed
     </span>
@@ -184,30 +205,32 @@ export function PrCard({
         {pr.isDraft && <span className="ml-1.5 text-slate-400">(Draft)</span>}
       </p>
 
-      <div className="mt-2 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0 flex-wrap">
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+        <div className="flex min-w-0 items-center gap-1.5">
           <StatusPill pr={pr} />
 
           {pr.reviewers.length > 0 && (
-            <div className="flex -space-x-1.5">
+            <div className="flex shrink-0 -space-x-1.5">
               {pr.reviewers.slice(0, 4).map((rev) => (
                 <div
                   key={rev.login}
                   title={`${rev.login} (${rev.state.replace('_', ' ')})`}
-                  className="relative h-5 w-5 rounded-full ring-1 ring-slate-900 bg-slate-700 overflow-hidden"
+                  className="relative h-5 w-5 shrink-0"
                 >
-                  {rev.avatarUrl ? (
-                    <img
-                      src={rev.avatarUrl}
-                      alt={rev.login}
-                      className="h-full w-full object-cover"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <span className="flex h-full w-full items-center justify-center text-[9px] text-slate-200">
-                      {rev.login.slice(0, 1).toUpperCase()}
-                    </span>
-                  )}
+                  <div className="h-full w-full overflow-hidden rounded-full ring-1 ring-slate-900 bg-slate-700">
+                    {rev.avatarUrl ? (
+                      <img
+                        src={rev.avatarUrl}
+                        alt={rev.login}
+                        className="h-full w-full object-cover"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center text-[9px] text-slate-200">
+                        {rev.login.slice(0, 1).toUpperCase()}
+                      </span>
+                    )}
+                  </div>
                   <span
                     className={`absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full ring-1 ring-slate-900 ${
                       rev.state === 'approved'
@@ -223,9 +246,9 @@ export function PrCard({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1">
           {agentBtn.visible && agentBtn.primaryAction && (
-            <div className="relative inline-flex items-stretch">
+            <div className="relative inline-flex max-w-full items-stretch">
               <button
                 type="button"
                 disabled={agentBtn.disabled}
@@ -247,14 +270,16 @@ export function PrCard({
                     setConfirmAction(agentBtn.primaryAction);
                   }
                 }}
-                className={`inline-flex items-center gap-1 border border-sky-500/40 bg-sky-500/15 px-1.5 py-0.5 text-[11px] font-medium text-sky-200 hover:bg-sky-500/25 hover:border-sky-400/50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer ${
+                className={`inline-flex max-w-[9.5rem] items-center gap-1 border border-sky-500/40 bg-sky-500/15 px-1.5 py-0.5 text-[11px] font-medium text-sky-200 hover:bg-sky-500/25 hover:border-sky-400/50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer ${
                   agentBtn.secondaryActions ? 'rounded-l-md border-r-0' : 'rounded-md'
                 }`}
               >
-                <Terminal className="h-3 w-3" />
-                {agentBtn.primaryAction === 'fix_ci'
-                  ? 'Fix CI'
-                  : `Address (${agentBtn.unresolvedCount})`}
+                <Terminal className="h-3 w-3 shrink-0" />
+                <span className="truncate">
+                  {agentBtn.primaryAction === 'fix_ci'
+                    ? 'Fix CI'
+                    : `Address (${agentBtn.unresolvedCount})`}
+                </span>
               </button>
               {agentBtn.secondaryActions && (
                 <button
@@ -266,7 +291,7 @@ export function PrCard({
                     e.preventDefault();
                     setMenuOpen((prev) => !prev);
                   }}
-                  className="inline-flex items-center rounded-r-md border border-sky-500/40 bg-sky-500/15 px-1 py-0.5 text-sky-200 hover:bg-sky-500/25 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex shrink-0 items-center rounded-r-md border border-sky-500/40 bg-sky-500/15 px-1 py-0.5 text-sky-200 hover:bg-sky-500/25 disabled:opacity-50 cursor-pointer"
                 >
                   <ChevronDown className="h-3 w-3" />
                 </button>
@@ -297,7 +322,7 @@ export function PrCard({
                       )}
                       {action === 'address_comments'
                         ? 'Address comments'
-                        : 'Fix CI + address comments'}{' '}
+                        : 'Both (CI + Comments)'}{' '}
                       ({agentBtn.unresolvedCount})
                     </button>
                   ))}
@@ -312,18 +337,21 @@ export function PrCard({
               aria-label="Enable auto-merge"
               disabled={enabling}
               onClick={(e) => void handleEnableAutoMerge(e)}
-              className="inline-flex items-center gap-1 rounded-md border border-violet-500/40 bg-violet-500/15 px-1.5 py-0.5 text-[11px] font-medium text-violet-200 hover:bg-violet-500/25 hover:border-violet-400/50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+              className="inline-flex shrink-0 items-center gap-1 rounded-md border border-violet-500/40 bg-violet-500/15 px-1.5 py-0.5 text-[11px] font-medium text-violet-200 hover:bg-violet-500/25 hover:border-violet-400/50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
             >
               {enabling ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
               ) : (
-                <GitMerge className="h-3 w-3" />
+                <GitMerge className="h-3 w-3 shrink-0" />
               )}
               Auto-merge
             </button>
           )}
-          <span className="inline-flex items-center gap-1 rounded-md border border-slate-700/80 bg-slate-900/50 px-1.5 py-0.5 text-[11px] text-slate-400">
-            <MessageSquare className="h-3 w-3" />
+          <span
+            title={`${pr.commentCount} comments`}
+            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-700/80 bg-slate-900/50 px-1.5 py-0.5 text-[11px] tabular-nums text-slate-400"
+          >
+            <MessageSquare className="h-3 w-3 shrink-0" />
             {pr.commentCount}
           </span>
         </div>
