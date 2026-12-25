@@ -45,9 +45,9 @@ pub fn render_tray_icon(needs_attention: usize, has_error: bool) -> Image<'stati
 
     // Status badge dot in top-right corner
     if has_error {
-        draw_circle(&mut img, 25, 7, 5, Rgba([245, 158, 11, 255]));
+        draw_circle(&mut img, 25, 7, 6, Rgba([245, 158, 11, 255]));
     } else if needs_attention > 0 {
-        draw_circle(&mut img, 25, 7, 5, Rgba([239, 68, 68, 255]));
+        draw_circle(&mut img, 25, 7, 6, Rgba([239, 68, 68, 255]));
     }
 
     let raw = img.into_raw();
