@@ -67,6 +67,13 @@ fragment PrFields on PullRequest {
   createdAt
   updatedAt
   mergeable
+  mergeStateStatus
+  baseRefName
+  headRefName
+  maintainerCanModify
+  headRepositoryOwner {
+    login
+  }
   reviewDecision
   viewerCanEnableAutoMerge
   autoMergeRequest {
@@ -83,8 +90,11 @@ fragment PrFields on PullRequest {
   comments {
     totalCount
   }
-  reviewThreads {
+  reviewThreads(first: 100) {
     totalCount
+    nodes {
+      isResolved
+    }
   }
   commits(last: 1) {
     nodes {

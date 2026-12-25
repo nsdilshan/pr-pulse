@@ -5,6 +5,13 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 import { DEFAULT_MESSAGE_TEMPLATE } from '@/lib/channelMessage';
 import { CONFIG_EXPORT_FILENAME, toExportPayload } from '@/lib/configTransfer';
 import type {
+  AgentActionKind,
+  AgentCliCheckResult,
+  AgentInstructionFile,
+  AgentPreflightResult,
+  AgentProviderKind,
+  AgentRunResult,
+  AgentSettings,
   AppSettings,
   ChannelPrRef,
   ChannelProviderKind,
@@ -33,6 +40,13 @@ export const defaultSettings: AppSettings = {
     channelName: '',
     messageTemplate: DEFAULT_MESSAGE_TEMPLATE,
     enabled: false,
+  },
+  agent: {
+    enabled: false,
+    provider: 'cursor',
+    executablePath: null,
+    customArgs: [],
+    repoMappings: [],
   },
 };
 
@@ -218,5 +232,89 @@ export const tauriApi = {
   async onSnapshotUpdated(handler: (snapshot: PrSnapshot) => void): Promise<UnlistenFn> {
     if (!isTauri()) return () => {};
     return listen<PrSnapshot>('pr-data-updated', (event) => handler(event.payload));
+  },
+
+  async checkAgentCli(agentSettings: AgentSettings): Promise<AgentCliCheckResult> {
+    if (!isTauri()) {
+      return {
+        ok: false,
+        executable: agentSettings.executablePath || agentSettings.provider,
+        gitOk: false,
+        ghOk: false,
+        error: 'Run inside Tauri desktop shell to check agent CLI.',
+      };
+    }
+    return invoke<AgentCliCheckResult>('check_agent_cli', { agentSettings });
+  },
+
+  async saveAgentApiKey(provider: AgentProviderKind, apiKey: string): Promise<boolean> {
+    if (!isTauri()) return apiKey.trim().length > 0;
+    return invoke<boolean>('save_agent_api_key', { provider, apiKey });
+  },
+
+  async hasAgentApiKey(provider: AgentProviderKind): Promise<boolean> {
+    if (!isTauri()) return false;
+    return invoke<boolean>('has_agent_api_key', { provider });
+  },
+
+  async getAgentInstructions(file: AgentInstructionFile): Promise<string> {
+    if (!isTauri()) return '';
+    return invoke<string>('get_agent_instructions', { file });
+  },
+
+  async saveAgentInstructions(file: AgentInstructionFile, contents: string): Promise<void> {
+    if (!isTauri()) return;
+    await invoke<void>('save_agent_instructions', { file, contents });
+  },
+
+  async resetAgentInstructions(file: AgentInstructionFile): Promise<string> {
+    if (!isTauri()) return '';
+    return invoke<string>('reset_agent_instructions', { file });
+  },
+
+  async agentPreflight(prId: string): Promise<AgentPreflightResult> {
+    if (!isTauri()) {
+      throw new Error('Run inside Tauri desktop shell to run agent preflight.');
+    }
+    return invoke<AgentPreflightResult>('agent_preflight', { prId });
+  },
+
+  async runAgent(prId: string, action: AgentActionKind): Promise<AgentRunResult> {
+    if (!isTauri()) {
+      throw new Error('Run inside Tauri desktop shell to run an agent.');
+    }
+    return invoke<AgentRunResult>('run_agent', { prId, action });
+  },
+
+  async getAgentRunStatus(prId: string): Promise<AgentRunResult | null> {
+    if (!isTauri()) return null;
+    return invoke<AgentRunResult | null>('get_agent_run_status', { prId });
+  },
+
+  async onAgentRunStatus(handler: (status: AgentRunResult) => void): Promise<UnlistenFn> {
+    if (!isTauri()) return () => {};
+    return listen<AgentRunResult>('agent-run-status', (event) => handler(event.payload));
+  },
+
+  async pickDirectory(title = 'Select Repository Folder'): Promise<string | null> {
+    if (!isTauri()) return null;
+    await this.setAutoHideSuppressed(true);
+    try {
+      const selected = await open({ title, directory: true, multiple: false });
+      return typeof selected === 'string' ? selected : null;
+    } finally {
+      await this.setAutoHideSuppressed(false);
+    }
+  },
+
+  async pickFile(title = 'Select Instructions File'): Promise<string | null> {
+    if (!isTauri()) return null;
+    await this.setAutoHideSuppressed(true);
+    try {
+      const selected = await open({ title, directory: false, multiple: false });
+      return typeof selected === 'string' ? selected : null;
+    } finally {
+      await this.setAutoHideSuppressed(false);
+    }
   },
 };

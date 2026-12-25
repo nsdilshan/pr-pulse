@@ -4,8 +4,8 @@ use chrono::{DateTime, Duration, Utc};
 use serde::Deserialize;
 
 use crate::models::{
-    CheckState, PrCategory, PrItem, PrSnapshot, PrSummary, RateLimitInfo, ReviewDecision,
-    ReviewerInfo,
+    CheckState, MergeStateStatus, PrCategory, PrItem, PrSnapshot, PrSummary, RateLimitInfo,
+    ReviewDecision, ReviewerInfo,
 };
 
 const MAX_STORED_PRS: usize = 300;
@@ -52,13 +52,18 @@ pub struct RawPrNode {
     pub created_at: Option<String>,
     pub updated_at: Option<String>,
     pub mergeable: Option<String>,
+    pub merge_state_status: Option<String>,
+    pub base_ref_name: Option<String>,
+    pub head_ref_name: Option<String>,
+    pub maintainer_can_modify: Option<bool>,
+    pub head_repository_owner: Option<RawOwner>,
     pub review_decision: Option<String>,
     pub viewer_can_enable_auto_merge: Option<bool>,
     pub auto_merge_request: Option<RawAutoMergeRequest>,
     pub repository: Option<RawRepo>,
     pub author: Option<RawActor>,
     pub comments: Option<RawCount>,
-    pub review_threads: Option<RawCount>,
+    pub review_threads: Option<RawReviewThreads>,
     pub commits: Option<RawCommits>,
     pub latest_reviews: Option<RawReviews>,
     pub review_requests: Option<RawReviewRequests>,
@@ -88,6 +93,25 @@ pub struct RawActor {
 #[serde(rename_all = "camelCase")]
 pub struct RawCount {
     pub total_count: Option<u32>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct RawOwner {
+    pub login: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RawReviewThreads {
+    pub total_count: Option<u32>,
+    #[serde(default)]
+    pub nodes: Vec<Option<RawReviewThreadNode>>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RawReviewThreadNode {
+    pub is_resolved: Option<bool>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -160,6 +184,19 @@ fn map_review_decision(raw: Option<&str>) -> ReviewDecision {
         Some("CHANGES_REQUESTED") => ReviewDecision::ChangesRequested,
         Some("REVIEW_REQUIRED") => ReviewDecision::ReviewRequired,
         _ => ReviewDecision::None,
+    }
+}
+
+fn map_merge_state_status(raw: Option<&str>) -> MergeStateStatus {
+    match raw {
+        Some("CLEAN") => MergeStateStatus::Clean,
+        Some("BEHIND") => MergeStateStatus::Behind,
+        Some("DIRTY") => MergeStateStatus::Dirty,
+        Some("BLOCKED") => MergeStateStatus::Blocked,
+        Some("UNSTABLE") => MergeStateStatus::Unstable,
+        Some("DRAFT") => MergeStateStatus::Draft,
+        Some("HAS_HOOKS") => MergeStateStatus::HasHooks,
+        _ => MergeStateStatus::Unknown,
     }
 }
 
@@ -270,7 +307,19 @@ fn map_node(node: RawPrNode, category: PrCategory, stale_cutoff: DateTime<Utc>) 
     let is_draft = node.is_draft.unwrap_or(false);
     let created_at = node.created_at.clone().unwrap_or_default();
     let updated_at = node.updated_at.clone().unwrap_or_default();
-    let has_conflicts = node.mergeable.as_deref() == Some("CONFLICTING");
+    let has_conflicts = node.mergeable.as_deref() == Some("CONFLICTING")
+        || node.merge_state_status.as_deref() == Some("DIRTY");
+    let merge_state_status = map_merge_state_status(node.merge_state_status.as_deref());
+    let base_ref_name = node
+        .base_ref_name
+        .clone()
+        .unwrap_or_else(|| "main".to_string());
+    let head_ref_name = node.head_ref_name.clone().unwrap_or_default();
+    let head_repo_owner = node
+        .head_repository_owner
+        .as_ref()
+        .and_then(|o| o.login.clone());
+    let maintainer_can_modify = node.maintainer_can_modify.unwrap_or(false);
     let check_state = map_check_state(&node);
     let review_decision = map_review_decision(node.review_decision.as_deref());
     let comment_count = node
@@ -283,6 +332,17 @@ fn map_node(node: RawPrNode, category: PrCategory, stale_cutoff: DateTime<Utc>) 
             .as_ref()
             .and_then(|c| c.total_count)
             .unwrap_or(0);
+    let unresolved_thread_count = node
+        .review_threads
+        .as_ref()
+        .map(|rt| {
+            rt.nodes
+                .iter()
+                .flatten()
+                .filter(|t| t.is_resolved == Some(false))
+                .count() as u32
+        })
+        .unwrap_or(0);
     let reviewers = map_reviewers(&node, &author_login);
 
     let is_stale = DateTime::parse_from_rfc3339(&updated_at)
@@ -327,6 +387,12 @@ fn map_node(node: RawPrNode, category: PrCategory, stale_cutoff: DateTime<Utc>) 
         is_stale,
         auto_merge_enabled,
         viewer_can_enable_auto_merge,
+        unresolved_thread_count,
+        merge_state_status,
+        base_ref_name,
+        head_ref_name,
+        head_repo_owner,
+        maintainer_can_modify,
     })
 }
 
@@ -464,6 +530,13 @@ mod tests {
             created_at: Some("2026-12-19T10:00:00Z".into()),
             updated_at: Some("2026-12-20T09:00:00Z".into()),
             mergeable: Some("MERGEABLE".into()),
+            merge_state_status: Some("CLEAN".into()),
+            base_ref_name: Some("main".into()),
+            head_ref_name: Some("feat/fix".into()),
+            maintainer_can_modify: Some(true),
+            head_repository_owner: Some(RawOwner {
+                login: Some("org".into()),
+            }),
             review_decision: Some(decision.into()),
             viewer_can_enable_auto_merge: Some(false),
             auto_merge_request: None,
@@ -477,8 +550,11 @@ mod tests {
             comments: Some(RawCount {
                 total_count: Some(2),
             }),
-            review_threads: Some(RawCount {
+            review_threads: Some(RawReviewThreads {
                 total_count: Some(1),
+                nodes: vec![Some(RawReviewThreadNode {
+                    is_resolved: Some(false),
+                })],
             }),
             commits: Some(RawCommits {
                 nodes: vec![Some(RawCommitNode {

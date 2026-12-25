@@ -8,6 +8,7 @@ interface OverviewTabProps {
   settings: AppSettings;
   onSelectTab: (tab: ActiveTab) => void;
   onOpenSettings: () => void;
+  onOpenIntegrations: () => void;
   onDismissOnboarding: () => void;
 }
 
@@ -18,6 +19,7 @@ export function OverviewTab({
   settings,
   onSelectTab,
   onOpenSettings,
+  onOpenIntegrations,
   onDismissOnboarding,
 }: OverviewTabProps) {
   const visiblePrs = settings.hideDrafts
@@ -99,7 +101,12 @@ export function OverviewTab({
                 </div>
                 <div className="space-y-2">
                   {myAttention.map((pr) => (
-                    <PrCard key={pr.id} pr={pr} />
+                    <PrCard
+                      key={pr.id}
+                      pr={pr}
+                      agentSettings={settings.agent}
+                      onOpenIntegrations={onOpenIntegrations}
+                    />
                   ))}
                 </div>
               </div>

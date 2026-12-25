@@ -158,6 +158,7 @@ export function App() {
                 settings={settings}
                 onSelectTab={setActiveTab}
                 onOpenSettings={() => openSettings('general')}
+                onOpenIntegrations={() => openSettings('integrations')}
                 onDismissOnboarding={() =>
                   void updateSettings({ ...settings, onboardingDismissed: true })
                 }
@@ -184,8 +185,17 @@ export function App() {
           </main>
 
           {/* Footer */}
-          <footer className="flex items-center justify-between border-t border-slate-700/60 px-3.5 py-2 text-[11px] text-slate-400">
-            <span>
+          <footer className="flex items-center gap-2 border-t border-slate-700/60 px-3.5 py-2 text-[11px] text-slate-400">
+            <span
+              className="min-w-0 flex-1 truncate"
+              title={
+                snapshot.isPaused
+                  ? 'Polling paused'
+                  : snapshot.updatedAt
+                    ? `Updated ${formatRelativeTime(snapshot.updatedAt)} · ${snapshot.summary.needsAttention} needing attention`
+                    : undefined
+              }
+            >
               {snapshot.isPaused
                 ? 'Polling paused'
                 : snapshot.updatedAt
@@ -195,7 +205,7 @@ export function App() {
             <button
               type="button"
               onClick={() => void tauriApi.openExternal(`${githubBase}/pulls`)}
-              className="rounded-md border border-slate-700 bg-slate-800 hover:bg-slate-700 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition-colors cursor-pointer"
+              className="shrink-0 rounded-md border border-slate-700 bg-slate-800 hover:bg-slate-700 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition-colors cursor-pointer"
             >
               View all ({snapshot.summary.totalUnique})
             </button>

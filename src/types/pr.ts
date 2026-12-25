@@ -22,6 +22,66 @@ export interface ChannelSendResult {
   error?: string | null;
 }
 
+export type AgentProviderKind = 'cursor' | 'claude_code' | 'codex' | 'custom';
+export type AgentActionKind = 'fix_ci' | 'address_comments' | 'fix_ci_and_address_comments';
+export type AgentInstructionFile = 'common' | 'fix_ci' | 'address_comments';
+export type MergeStateStatus =
+  | 'clean'
+  | 'behind'
+  | 'dirty'
+  | 'blocked'
+  | 'unstable'
+  | 'draft'
+  | 'has_hooks'
+  | 'unknown';
+
+export interface AgentRepoMapping {
+  repoFullName: string;
+  localPath: string;
+  extraInstructionsPath?: string | null;
+}
+
+export interface AgentSettings {
+  enabled: boolean;
+  provider: AgentProviderKind;
+  executablePath?: string | null;
+  customArgs: string[];
+  repoMappings: AgentRepoMapping[];
+}
+
+export interface AgentCliCheckResult {
+  ok: boolean;
+  executable: string;
+  version?: string | null;
+  gitOk: boolean;
+  ghOk: boolean;
+  error?: string | null;
+}
+
+export interface AgentPreflightResult {
+  canProceed: boolean;
+  mergeStateStatus: MergeStateStatus;
+  baseRefName: string;
+  headRefName: string;
+  mappingOk: boolean;
+  cliOk: boolean;
+  isFork: boolean;
+  canPush: boolean;
+  summary: string;
+  warnings: string[];
+  blockingReason?: string | null;
+}
+
+export interface AgentRunResult {
+  prId: string;
+  action: AgentActionKind;
+  state: 'running' | 'launched' | 'failed';
+  message: string;
+  worktreePath?: string | null;
+  conflictingFiles: string[];
+  launchedAtMs: number;
+}
+
 export interface TrackedUser {
   login: string;
   name?: string | null;
@@ -42,6 +102,7 @@ export interface AppSettings {
   theme: ThemeMode;
   onboardingDismissed: boolean;
   channel: ChannelSettings;
+  agent: AgentSettings;
 }
 
 export type CheckState = 'success' | 'failure' | 'pending' | 'unknown';
@@ -77,6 +138,12 @@ export interface PrItem {
   isStale: boolean;
   autoMergeEnabled: boolean;
   viewerCanEnableAutoMerge: boolean;
+  unresolvedThreadCount: number;
+  mergeStateStatus: MergeStateStatus;
+  baseRefName: string;
+  headRefName: string;
+  headRepoOwner?: string | null;
+  maintainerCanModify: boolean;
 }
 
 export interface PrSummary {

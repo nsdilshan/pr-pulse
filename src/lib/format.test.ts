@@ -25,6 +25,11 @@ const basePr: PrItem = {
   isStale: false,
   autoMergeEnabled: false,
   viewerCanEnableAutoMerge: false,
+  unresolvedThreadCount: 0,
+  mergeStateStatus: 'clean',
+  baseRefName: 'main',
+  headRefName: 'feat/test',
+  maintainerCanModify: true,
 };
 
 describe('format utilities', () => {

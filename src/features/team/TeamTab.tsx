@@ -154,7 +154,7 @@ export function TeamTab({
             <PrCard
               key={pr.id}
               pr={pr}
-              selectable
+              selectable={settings.channel.enabled}
               selected={selectedIds.has(pr.id)}
               onToggleSelect={toggleSelect}
             />

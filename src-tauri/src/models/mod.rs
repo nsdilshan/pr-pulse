@@ -103,6 +103,109 @@ pub struct ChannelSendResult {
     pub error: Option<String>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum AgentProviderKind {
+    #[default]
+    Cursor,
+    ClaudeCode,
+    Codex,
+    Custom,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum AgentActionKind {
+    FixCi,
+    AddressComments,
+    FixCiAndAddressComments,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum AgentInstructionFile {
+    Common,
+    FixCi,
+    AddressComments,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentRepoMapping {
+    pub repo_full_name: String,
+    pub local_path: String,
+    #[serde(default)]
+    pub extra_instructions_path: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentSettings {
+    #[serde(default)]
+    pub enabled: bool,
+    #[serde(default)]
+    pub provider: AgentProviderKind,
+    #[serde(default)]
+    pub executable_path: Option<String>,
+    #[serde(default)]
+    pub custom_args: Vec<String>,
+    #[serde(default)]
+    pub repo_mappings: Vec<AgentRepoMapping>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum MergeStateStatus {
+    Clean,
+    Behind,
+    Dirty,
+    Blocked,
+    Unstable,
+    Draft,
+    HasHooks,
+    #[default]
+    Unknown,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentCliCheckResult {
+    pub ok: bool,
+    pub executable: String,
+    pub version: Option<String>,
+    pub git_ok: bool,
+    pub gh_ok: bool,
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentPreflightResult {
+    pub can_proceed: bool,
+    pub merge_state_status: MergeStateStatus,
+    pub base_ref_name: String,
+    pub head_ref_name: String,
+    pub mapping_ok: bool,
+    pub cli_ok: bool,
+    pub is_fork: bool,
+    pub can_push: bool,
+    pub summary: String,
+    pub warnings: Vec<String>,
+    pub blocking_reason: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentRunResult {
+    pub pr_id: String,
+    pub action: AgentActionKind,
+    pub state: String,
+    pub message: String,
+    pub worktree_path: Option<String>,
+    pub conflicting_files: Vec<String>,
+    pub launched_at_ms: u64,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppSettings {
@@ -130,6 +233,8 @@ pub struct AppSettings {
     pub onboarding_dismissed: bool,
     #[serde(default)]
     pub channel: ChannelSettings,
+    #[serde(default)]
+    pub agent: AgentSettings,
 }
 
 impl Default for AppSettings {
@@ -147,6 +252,7 @@ impl Default for AppSettings {
             theme: ThemeMode::Dark,
             onboarding_dismissed: false,
             channel: ChannelSettings::default(),
+            agent: AgentSettings::default(),
         }
     }
 }
@@ -213,6 +319,18 @@ pub struct PrItem {
     pub auto_merge_enabled: bool,
     #[serde(default)]
     pub viewer_can_enable_auto_merge: bool,
+    #[serde(default)]
+    pub unresolved_thread_count: u32,
+    #[serde(default)]
+    pub merge_state_status: MergeStateStatus,
+    #[serde(default)]
+    pub base_ref_name: String,
+    #[serde(default)]
+    pub head_ref_name: String,
+    #[serde(default)]
+    pub head_repo_owner: Option<String>,
+    #[serde(default)]
+    pub maintainer_can_modify: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

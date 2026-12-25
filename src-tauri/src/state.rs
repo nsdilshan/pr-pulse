@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -6,12 +7,13 @@ use tokio::sync::{Notify, RwLock};
 use crate::config::secrets;
 use crate::config::settings::{load_cached_snapshot, load_settings};
 use crate::github::client::GitHubClient;
-use crate::models::{AppSettings, PrSnapshot};
+use crate::models::{AgentRunResult, AppSettings, PrSnapshot};
 
 pub struct AppState {
     pub app_data_dir: PathBuf,
     pub settings: RwLock<AppSettings>,
     pub snapshot: RwLock<PrSnapshot>,
+    pub agent_runs: RwLock<HashMap<String, AgentRunResult>>,
     pub github: GitHubClient,
     pub refresh_notify: Arc<Notify>,
     pub pinned: AtomicBool,
@@ -29,6 +31,7 @@ impl AppState {
             app_data_dir,
             settings: RwLock::new(settings),
             snapshot: RwLock::new(snapshot),
+            agent_runs: RwLock::new(HashMap::new()),
             github: GitHubClient::new(),
             refresh_notify: Arc::new(Notify::new()),
             pinned: AtomicBool::new(false),
